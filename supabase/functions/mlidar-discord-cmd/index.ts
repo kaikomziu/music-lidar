@@ -199,6 +199,28 @@ Deno.serve(async (req) => {
       const r = await dc('PATCH', `/guilds/${GUILD}`, { name: j.name });
       return Response.json({ status: r.status, detail: r.ok ? (await r.json()).name : await r.text() });
     }
+    // サーバーの整理用(2026-11-29〜): チャンネルの一覧・変更・作成。公式サーバーのチャンネルだけを扱う
+    if (j.action === 'channels') {
+      const r = await dc('GET', `/guilds/${GUILD}/channels`);
+      const list = await r.json();
+      return Response.json(Array.isArray(list) ? list.map((x: any) => ({ id: x.id, name: x.name, type: x.type, parent_id: x.parent_id, position: x.position, topic: x.topic })) : list);
+    }
+    if (j.action === 'channel-edit' && typeof j.id === 'string' && j.patch && typeof j.patch === 'object') {
+      const own = await (await dc('GET', `/guilds/${GUILD}/channels`)).json();
+      if (!Array.isArray(own) || !own.some((x: any) => x.id === j.id)) return new Response('not in guild', { status: 400 });
+      const allow = ['name', 'topic', 'position', 'parent_id'];
+      const patch = Object.fromEntries(Object.entries(j.patch).filter(([k]) => allow.includes(k)));
+      const r = await dc('PATCH', `/channels/${j.id}`, patch);
+      return Response.json({ status: r.status, detail: r.ok ? (await r.json()).name : await r.text() });
+    }
+    if (j.action === 'channel-create' && typeof j.name === 'string') {
+      const body2: Record<string, unknown> = { name: j.name, type: j.type ?? 0 };
+      if (j.topic) body2.topic = j.topic;
+      if (j.parent_id) body2.parent_id = j.parent_id;
+      const r = await dc('POST', `/guilds/${GUILD}/channels`, body2);
+      const out = await r.json();
+      return Response.json({ status: r.status, id: out.id, name: out.name, detail: r.ok ? undefined : out });
+    }
     return new Response('?', { status: 400 });
   }
   if (!(await verified(req, body))) return new Response('bad signature', { status: 401 });

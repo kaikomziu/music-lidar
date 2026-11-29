@@ -38,7 +38,7 @@ function tx(db, mode, fn, stores = STORE) {
 }
 
 export function songKey(id, events, opts) {
-  const sig = JSON.stringify([SYNTH_VERSION, opts, events.map((e) => [e.type, +e.t.toFixed(4), +(e.dur || 0).toFixed(4), e.vel, e.midi ?? e.midis ?? 0])]);
+  const sig = JSON.stringify([SYNTH_VERSION, opts, events.map((e) => [e.type, +e.t.toFixed(4), +(e.dur || 0).toFixed(4), e.vel, e.midi ?? e.midis ?? 0, ...(e.vowel ? [e.vowel] : []), ...(e.to != null ? [e.to] : [])])]);
   return `${id}:${hashStr(sig).toString(36)}`;
 }
 

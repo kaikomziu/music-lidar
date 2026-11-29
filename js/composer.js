@@ -35,6 +35,9 @@ export function composeSong(def) {
     events.push({ vel: 1, ...o, type, beat, t: beat * spb, dur: (o.dur || 0) * spb });
   };
   const drumTypes = ['kick', 'hardkick', 'snare', 'clap', 'hat', 'ohat', 'crash', 'ride', 'chipkick', 'chipsnare', 'chiphat'];
+  let vowel = 'a'; // vox の母音(setVowel で変える。音名に '/o' を付けてもよい)
+  // 'A5' / 'A5/o'(母音) / 'A5>G5'(後半で G5 へすべる) / 'A5>G5/o'
+  const parseN = (n) => { const m = String(n).match(/^([^>/]+)(?:>([^/]+))?(?:\/([aiueo]))?$/); return { midi: toMidi(m[1]), to: m[2] ? toMidi(m[2]) : undefined, v: m[3] }; };
   let swing = 0; // 裏の8分を遅らせる量(拍)。1/6 で3連のハネ
 
   const s = {
@@ -59,6 +62,9 @@ export function composeSong(def) {
     // rate = 1拍に何回揺れるか
     wobble: (b, n, d, rate = 1, vel = 1) => add('wobble', b, { midi: toMidi(n), dur: d, vel, lfo: rate / spb }),
     setSwing: (x) => { swing = x; },
+    setVowel: (v) => { vowel = v; },
+    vox: (b, n, d, vel = 1) => { const p = parseN(n); add('vox', b, { midi: p.midi, to: p.to, vowel: p.v || vowel, dur: d, vel }); },
+    b808: (b, n, d, vel = 1) => { const p = parseN(n); add('b808', b, { midi: p.midi, to: p.to, dur: d, vel }); },
     snare: (b, vel = 1) => add('snare', b, { vel }),
     clap: (b, vel = 1) => add('clap', b, { vel }),
     hat: (b, vel = 1) => add('hat', b, { vel }),
@@ -137,6 +143,7 @@ export function composeSong(def) {
 // ---------------------------------------------------------------------------
 const KIND = {
   chipkick: 'kick', chipsnare: 'snare', chiphat: 'hat', chip: 'melodic', chipbass: 'bass', keys: 'melodic', upright: 'bass',
+  vox: 'melodic', b808: 'bass',
   supersaw: 'melodic', gtrlead: 'melodic', slap: 'bass', clav: 'melodic', guitar: 'stab', wobble: 'melodic',
   kick: 'kick', hardkick: 'kick', snare: 'snare', clap: 'snare', hat: 'hat', ohat: 'hat', ride: 'hat', crash: 'crash',
   bass: 'bass', reese: 'bass', lead: 'melodic', square: 'melodic', pluck: 'melodic', bell: 'melodic', stab: 'stab',

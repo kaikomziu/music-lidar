@@ -1,15 +1,19 @@
-// BAILE FUNK / 135 BPM: ブラジルのファンク(マンデラン風)。強いキックのタンボルゾン、声のような短いシンセ、すべる 808
-import { pattern, bassLine, build } from './kit.js';
+// BAILE FUNK / 135 BPM: ブラジルのファンク(マンデラン風)。
+// 低い声の掛け声(vox)のくり返しと、それに答える高い声のチョップ、強いキックのタンボルゾン、歪んで音程がすべる 808(b808)。メロディ楽器は入れない
+import { build } from './kit.js';
 
-const ROOT = ['G1', 'G1', 'D#1', 'F1'];
-const HIT = ['G4+A#4+D5', 'G4+A#4+D5', 'D#4+G4+A#4', 'F4+A4+C5'];
-// 声のようなチョップ(square)。合いの手のつもり
-const CHOP =
-  'G5 . . G5 . . A#5 . . . G5 . F5 . . . | D5 . . D5 . . F5 . G5 . . . . . . . |' +
-  'G5 . . G5 . . A#5 . . . C6 . A#5 . G5 . | F5 . . F5 . . G5 . A5 . . . . . . . |';
+// 低い声の掛け声(1小節16ステップ × 4小節)。'/e' は母音、'>' は後半で音程がすべる
+const CHANT =
+  'G4/e . . G4/e . . A#4/o . . . G4/e . F4>D4/o - . . | D5/a . . D5/a . . C5/o . A#4/a . G4/e . . . . . |' +
+  'G4/e . . G4/e . . A#4/o . . . G4/e . F4>D4/o - . . | D5/a . . D5/a . . F5/o . D5>A#4/a - - . . . . . |';
+// 高い声のチョップ(2小節)
 const HOOK =
-  'D6 . D6 . A#5 . G5 . D6 . . C6 . A#5 . . | A#5 . A#5 . G5 . F5 . G5 . . . . . . . |' +
-  'D#6 . D#6 . D6 . A#5 . G5 . . A#5 . C6 . . | C6 . A5 . F5 . A5 . G5 . . . . . . . |';
+  'G5/a G5/a . G5/a . . A#5/o . G5/a . F5/e . D5>G4/o - - - |' +
+  'D#5/o D#5/o . D#5/o . . F5/a . G5/a . . . F5>C5/u - - - |';
+const B808 =
+  'G1 - - G1 - - G1 - - - G1 - - G1>A#1 - - | G1 - - G1 - - G1 - - - G1 - - G1>D2 - - |' +
+  'D#1 - - D#1 - - D#1 - - - D#1 - - D#1>G1 - - | F1 - - F1 - - F1 - - - F1 - - F1>A1 - - |';
+const CHOIR = 'G4+A#4+D5 - G4+A#4+D5 - | D#4+G4+A#4 - F4+A4+C5 - |';
 
 export default {
   id: 'baile-pulse',
@@ -20,28 +24,26 @@ export default {
   bpm: 135,
   color: '#3dff8a',
   levels: { easy: 2, normal: 6, hard: 10 },
-  preview: 48,
+  preview: 32,
   chart: { normal: { minGap: 0.15 }, hard: { minGap: 0.1, maxNps: 9, chordP: 0.4 } },
   compose(s) {
     const tamb = { hardkick: 'X..X..X...X..X..', clap: '...x..X....x..X.', hat: '..x...x...x...x.' };
     const tamb2 = { hardkick: 'X..X..X.X.X..X.X', clap: '...x..X..x.x..X.', hat: 'x.xxx.x.x.xxx.xx' };
-    const b808 = (from, bars, pat = 'X..X..X...X..X..') => bassLine(s, from, bars, ROOT, pat, { type: 'reese' });
-    // イントロ: チョップとキックだけ
-    s.drums(0, 4, { hardkick: 'X.......X.......' }); s.seq('square', 0, 0.25, CHOP, 0.7);
-    s.drums(4, 2, { hardkick: 'X..X..X...X..X..' }); s.seq('square', 16, 0.25, CHOP.split('|').slice(0, 2).join('|'), 0.75); build(s, 6, 2);
+    // イントロ: 掛け声とキックだけ
+    s.drums(0, 4, { hardkick: 'X.......X.......' }); s.seq('vox', 0, 0.25, CHANT, 0.8);
+    s.drums(4, 2, { hardkick: 'X..X..X...X..X..' }); s.seq('vox', 16, 0.25, CHANT.split('|').slice(0, 2).join('|'), 0.85); build(s, 6, 2);
     s.crash(32);
-    // 1回目: タンボルゾン + チョップ
-    s.drums(8, 16, tamb); b808(8, 16); s.seq('square', 32, 0.25, CHOP.repeat(4), 0.9);
-    pattern(s, 'stab', 8, 16, 'X.....x.........', (b) => HIT[b % 4], { vel: 0.5, len: 0.25 });
-    // ブレイク: キックを抜いて、フックを聞かせる
-    s.drums(24, 6, { clap: '...x..X....x..X.', hat: 'x.x.x.x.x.x.x.x.' }); s.seq('bell', 96, 0.25, HOOK, 0.85);
-    s.seq('pluck', 112, 0.25, HOOK.split('|').slice(0, 2).join('|'), 0.7);
+    // 1回目: タンボルゾン + 808 + 掛け声
+    s.drums(8, 16, tamb); s.seq('b808', 32, 0.25, B808.repeat(4), 1);
+    s.seq('vox', 32, 0.25, CHANT.repeat(3) + HOOK.repeat(2), 1);
+    // ブレイク: キックを抜いて合唱と高いチョップ
+    s.drums(24, 6, { clap: '...x..X....x..X.', hat: 'x.x.x.x.x.x.x.x.' });
+    s.seq('vox', 96, 2, CHOIR.repeat(4), 0.4); s.seq('vox', 104, 0.25, HOOK, 0.8); s.seq('vox', 120, 0.25, HOOK.split('|')[0], 0.85);
     s.downer(96, 4); build(s, 30);
     s.crash(128); s.crash(160, 0.8);
-    // 2回目: 細かいキックとフック
-    s.drums(32, 16, tamb2); b808(32, 16, 'X..X..X.X.X..X.o');
-    s.seq('bell', 128, 0.25, HOOK.repeat(2), 1); s.seq('square', 160, 0.25, CHOP.repeat(2), 0.95);
-    s.ghost(() => pattern(s, 'stab', 32, 16, 'X.....x...x.....', (b) => HIT[b % 4], { vel: 0.4, len: 0.25 }));
-    s.crash(192); s.hardkick(192); s.stab(192, ['G4', 'A#4', 'D5'], 2, 1); s.reese(192, 'G1', 3);
+    // 2回目: 細かいキック、掛け声と高いチョップの掛け合い
+    s.drums(32, 16, tamb2); s.seq('b808', 128, 0.25, B808.repeat(4), 1);
+    s.seq('vox', 128, 0.25, (CHANT + HOOK.repeat(2)).repeat(2), 1);
+    s.crash(192); s.hardkick(192); s.vox(192, 'G4>D4/o', 1.5, 1); s.b808(192, 'G1', 3);
   },
 };

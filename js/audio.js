@@ -208,6 +208,18 @@ function distCurve(k) {
   return c;
 }
 
+// 声っぽい音(vox)の母音ごとの共鳴(フォルマント)。[周波数Hz, 帯域幅Hz, 強さ]。女性の声のおおよその値
+const VOWELS = {
+  a: [[850, 90, 1], [1220, 110, 0.5], [2810, 170, 0.22]],
+  i: [[310, 50, 1], [2790, 140, 0.32], [3310, 200, 0.2]],
+  u: [[370, 60, 1], [950, 90, 0.35], [2670, 170, 0.12]],
+  e: [[600, 70, 1], [2300, 120, 0.42], [3000, 180, 0.2]],
+  o: [[560, 70, 1], [920, 90, 0.55], [2800, 170, 0.15]],
+};
+
+// 母音ごとの音量合わせ(a と同じ大きさになる倍率。1音ずつ合成して RMS を比べて決めた)
+const VOWEL_GAIN = { a: 1, o: 1.25, i: 1.75, u: 0.85, e: 1.3 };
+
 const VOICES = {
   // 歪ませたキック(ハードコア/スピードコア用)
   hardkick(S, e) {
@@ -435,6 +447,42 @@ const VOICES = {
     lp.connect(g); g.connect(S.music);
     const sub = osc(oc, 'sine', f0 / 2, t, end), g2 = env(oc, t, 0.42 * e.vel, 0.01, Math.max(0, e.dur - 0.05), 0.1);
     sub.connect(g2); g2.connect(S.music);
+  },
+  // 声っぽい音(1.97.1〜)。のこぎり波3本を声の共鳴(フォルマント)の帯域フィルターに通す。ビブラート・息の音つき
+  // e.vowel = a/i/u/e/o。e.to があれば、音の後半でその音程へすべる(montagem の声のチョップ)
+  vox(S, e) {
+    const { oc } = S, t = e.t, f0 = mtof(e.midi), d = Math.max(0.06, e.dur), end = t + d + 0.3;
+    const src = oc.createGain();
+    const lfo = osc(oc, 'sine', 5.6, t, end), vib = oc.createGain();
+    vib.gain.setValueAtTime(0, t); vib.gain.linearRampToValueAtTime(f0 * 0.014, t + Math.min(0.35, d));
+    lfo.connect(vib);
+    for (const det of [-9, 0, 9]) {
+      const o = osc(oc, 'sawtooth', f0, t, end, det);
+      if (e.to != null) { o.frequency.setValueAtTime(f0, t + d * 0.45); o.frequency.exponentialRampToValueAtTime(mtof(e.to), t + d); }
+      vib.connect(o.frequency); o.connect(src);
+    }
+    const n = noise(S, t, d + 0.3), hp = filt(oc, 'highpass', 3000, 0.7), ng = oc.createGain();
+    ng.gain.value = 0.35; n.connect(hp); hp.connect(ng); ng.connect(src);
+    const g = env(oc, t, 0.5 * (VOWEL_GAIN[e.vowel] || 1) * e.vel, 0.012, Math.max(0, d - 0.05), 0.12);
+    for (const [f, bw, amp] of VOWELS[e.vowel] || VOWELS.a) {
+      const bp = filt(oc, 'bandpass', f, f / (bw * 1.8)), a = oc.createGain(); // 帯域を広めにして、音程による音量の差を小さくする
+      a.gain.value = amp; src.connect(bp); bp.connect(a); a.connect(g);
+    }
+    g.connect(S.music); send(S, g, 0.4);
+  },
+  // 歪んだ 808(1.97.1〜)。サイン波を強く歪ませ、低い所はきれいなサイン波も足す。e.to があれば後半で音程がすべる
+  b808(S, e) {
+    const { oc } = S, t = e.t, f0 = mtof(e.midi), d = Math.max(0.1, e.dur), end = t + d + 0.3;
+    const o = osc(oc, 'sine', f0, t, end);
+    o.frequency.setValueAtTime(f0 * 2.2, t); o.frequency.exponentialRampToValueAtTime(f0, t + 0.035);
+    if (e.to != null) { o.frequency.setValueAtTime(f0, t + d * 0.5); o.frequency.exponentialRampToValueAtTime(mtof(e.to), t + d); }
+    const pre = oc.createGain(); pre.gain.value = 7;
+    const ws = oc.createWaveShaper(); ws.curve = S.dist808 || (S.dist808 = distCurve(80));
+    const lp = filt(oc, 'lowpass', 2200, 0.8);
+    const g = env(oc, t, 0.17 * e.vel, 0.003, Math.max(0, d - 0.08), 0.16);
+    const gs = env(oc, t, 0.34 * e.vel, 0.003, Math.max(0, d - 0.08), 0.16);
+    o.connect(pre); pre.connect(ws); ws.connect(lp); lp.connect(g); g.connect(S.music);
+    o.connect(gs); gs.connect(S.music);
   },
   lead(S, e) {
     const { oc } = S, t = e.t, f0 = mtof(e.midi), end = t + e.dur + 0.2;

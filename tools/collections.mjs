@@ -26,7 +26,7 @@ export const COLLECTIONS = [
     match: (s) => has(s.genre, ['JAZZ', 'BIG BAND', 'SWING', 'BOSSA', 'BLUES', 'LOUNGE', 'NEO SOUL']) },
   { slug: 'edm', name: 'EDM・クラブミュージックの曲', short: 'EDM',
     lead: 'ハウス・トランス・ダブステップ・ドラムンベース・フューチャーベースなど、クラブで流れるような電子音楽の曲。',
-    match: (s) => has(s.genre, ['HOUSE', 'TRANCE', 'DUBSTEP', 'DRUM & BASS', 'TECHNO', 'FUTURE BASS', 'BIG ROOM', 'HARDSTYLE', 'RIDDIM', 'GARAGE', 'JUNGLE', 'TRAP', 'GLITCH', 'MOOMBAHTON', 'EUROBEAT', 'JUMP UP', 'NEUROFUNK', 'LIQUID FUNK']) },
+    match: (s) => has(s.genre, ['HOUSE', 'TRANCE', 'DUBSTEP', 'DRUM & BASS', 'TECHNO', 'FUTURE BASS', 'BIG ROOM', 'HARDSTYLE', 'RIDDIM', 'GARAGE', 'JUNGLE', 'TRAP', 'GLITCH', 'MOOMBAHTON', 'EUROBEAT', 'JUMP UP', 'NEUROFUNK', 'LIQUID FUNK', 'PHONK', 'MONTAGEM', 'BAILE FUNK']) },
   { slug: 'core', name: 'ハードコア・○○コアの曲', short: 'コア系',
     lead: 'ハードコア・J-CORE・スピードコア・ブレイクコア・ガバなど、激しく速い「コア系」の曲。音ゲーの花形ジャンルです。',
     match: (s) => /CORE|GABBER|BOSS/.test(s.genre) },

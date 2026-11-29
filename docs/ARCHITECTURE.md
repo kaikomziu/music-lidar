@@ -4,7 +4,7 @@
 
 - **書いていないことが必要になったら、コードを読んでこのファイルに追記する。** 仕組みを変えたら、同じコミットでここも直す
 - コードと食い違っていたら、コードが正しい。気づいたらここを直す
-- 最終更新: 2026-11-28(1.96.1 時点)
+- 最終更新: 2026-11-29(1.97.0 時点)
 
 ---
 
@@ -248,6 +248,11 @@ export default {
 - ギミック曲では流れる速さを1倍より速くしない(`speed` は 1 以下だけ使う。遅くする・止めるのはよい)
 - **譜面メーカー(1.80.1〜)**: ギミックの種類に「画面が動く」7つ(移動・判定ライン移動・上下反転・回転・画面揺れ・フラッシュ・点滅)を追加(`maker.js` の `syncGimmickForm` / `applyGimmick` / `gimmickText`)。判定ライン移動は%で入れる。サーバー(`mlidar_chart_save`)はギミックの種類を見ないので、そのまま保存できる
 - 譜面を差し替えて遊ぶとき(みんなの譜面・テストプレイ・練習・リプレイ)は、その譜面のギミックに `flip` / `spin` / `shake` / `flash` / `strobe` があれば(`buildScroll` の `intense`)、始める前に同じ注意を出す(`confirmPhotosensitive(entry, custom)`)
+
+### ブラジルのファンク系の内蔵曲(1.97.0〜)
+- `montagem-neon`(BRAZILIAN PHONK・130)・`baile-pulse`(BAILE FUNK・135)・`montagem-turbo`(MONTAGEM・150)。リズムはタンボルゾン(16ステップでキック `X..x..X...x..X..`・手拍子 `....X..x...X..x.` が基本)、808 は `reese` を `bassLine` で、カウベルは `bell` の16分、声の合いの手は `square` の短い音
+- ジャンル名は `^FUNK` にしない(`GENRE_PALETTE` の funk に当たり、生楽器に置き換わるため)。ジャケットは `jacket.js` の STYLE、自動MVは `mv.js` の THEME_RULES(BAILE は tropical、BRAZILIAN PHONK・MONTAGEM は cyber)、まとめは EDM(`collections.mjs`。PHONK も入れた)
+- レベルは、内蔵曲の全難易度の密度(平均と多い所)の中央値と比べて決めた。EXTRA は `node tools/extra-levels.mjs`(既存の曲の値は変わらないことを確かめた)
 
 ### ジャンルごとの楽器(`audio.js` の `PALETTES`・1.87.0〜)
 - 内蔵曲はどれも同じシンセの音色(lead・pad・pluck・bell・stab…)で鳴っていて、ジャンルが違っても似て聞こえたので、生楽器が似合うジャンルでは、音を作るときにイベントの種類を置き換える(ピアノ・弦楽合奏・バイオリン・ブラス・サックス・フルート・尺八・ナイロンギター・琴・マリンバ・ハープ・オルガン・生ドラム・ブラシ)

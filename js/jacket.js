@@ -86,7 +86,7 @@ const STYLE = {
   POLKA: 'checker', 'FUTURE FUNK': 'skyline', ANISON: 'rays', RIDDIM: 'wobble', OUTRUN: 'retrosun',
   'ORCHESTRAL CORE': 'aurora',
   'SHIBUYA-KEI': 'ribbon', BALLAD: 'stars', 'TROPICAL HOUSE': 'palms', DUB: 'waves', GAMELAN: 'lantern', 'BIG BAND': 'deco',
-  PHONK: 'smoke', BLUEGRASS: 'sunrise', DARKSYNTH: 'eye', FLASHCORE: 'speedlines',
+  PHONK: 'smoke', 'BRAZILIAN PHONK': 'smoke', MONTAGEM: 'speedlines', 'BAILE FUNK': 'palms', BLUEGRASS: 'sunrise', DARKSYNTH: 'eye', FLASHCORE: 'speedlines',
 };
 
 // 同じジャンルで見分けにくい曲だけ、曲ごとに絵柄を指定

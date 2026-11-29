@@ -167,6 +167,9 @@ import dubStation from './dub-station.js';
 import gamelanMoon from './gamelan-moon.js';
 import swingKid from './swing-kid.js';
 import phonkGarage from './phonk-garage.js';
+import montagemNeon from './montagem-neon.js';
+import bailePulse from './baile-pulse.js';
+import montagemTurbo from './montagem-turbo.js';
 import bluegrassRush from './bluegrass-rush.js';
 import darkShinobi from './dark-shinobi.js';
 import crimsonRumba from './crimson-rumba.js';
@@ -187,7 +190,7 @@ export default [
   // むずかしめ
   sakuraLattice, lastHorizon, celticRun, bigRoomBlast, glitchGarden, salsaFuego, blueNoteLane, glitterIdol, liquidSky, stellarGate, skyPrism, synthRacer, riddimRiot,
   kawaiiBubble, lidarRush, shiningStar, inmuKing, mizuNoTsuioku, hydrangea, ao, summerTriangle, camelliaGhost, camelliaGhostVip, cryingRed, blueRain, blueFire, myslee, noHand, antiNatalism, specialLife, hand, lastNarration, curtainCall, kurashiOyogu, hikouHakusho, jikanRyokou, hibiNoEiga, ugokidasuTanin, shirubeMeita, utsusemi, kaminariToShinkirou, snowSkyline, bokutachiEpilogue, aNewWorldWithForm, crownOfTheSpire, sanctilia, maretuShiu, maretuWhiteHappy, maretuNyan, superRifle, waruiInput, jimetoki, wubFracture, offbeatSkater, nightDrift, psyForest, neonSamurai, braveHorizon, shamisenStorm, crystalFortress, hyperSakura, jungleLights,
-  phonkGarage, overdriveRiot, hardReflector, darkShinobi, bluegrassRush, crimsonRumba,
+  phonkGarage, montagemNeon, bailePulse, montagemTurbo, overdriveRiot, hardReflector, darkShinobi, bluegrassRush, crimsonRumba,
   // 期間限定(クリスマス)
   jingleCircuit, snowlightCarol, sweetRibbon,
   // 鬼畜・ギミック

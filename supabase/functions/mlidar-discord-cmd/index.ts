@@ -194,6 +194,11 @@ Deno.serve(async (req) => {
     if (!c?.cron || req.headers.get('x-mlidar-cron') !== c.cron) return new Response('NO', { status: 403 });
     const j = JSON.parse(body || '{}');
     if (j.action === 'setup') return setup();
+    // サーバー名を変える(2026-11-29 に「かるわかGAMES公式」へ。ボットに「サーバー管理」の権限が要る)
+    if (j.action === 'rename' && typeof j.name === 'string' && j.name.length >= 2 && j.name.length <= 100) {
+      const r = await dc('PATCH', `/guilds/${GUILD}`, { name: j.name });
+      return Response.json({ status: r.status, detail: r.ok ? (await r.json()).name : await r.text() });
+    }
     return new Response('?', { status: 400 });
   }
   if (!(await verified(req, body))) return new Response('bad signature', { status: 401 });

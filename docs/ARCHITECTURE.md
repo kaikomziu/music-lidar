@@ -4,7 +4,7 @@
 
 - **書いていないことが必要になったら、コードを読んでこのファイルに追記する。** 仕組みを変えたら、同じコミットでここも直す
 - コードと食い違っていたら、コードが正しい。気づいたらここを直す
-- 最終更新: 2026-11-29(1.97.1 時点)
+- 最終更新: 2026-11-29(1.97.2 時点)
 
 ---
 
@@ -49,7 +49,7 @@
 | `card.html` | ブログに貼る軽い「曲カード」(`?s=<urlId>`、`&theme=light`)。ゲーム本体は読まず、`data/cards.json` と曲の共有画像だけを使う |
 | `data/cards.json` | 曲カード用の曲の一覧(自動生成。`build-pages.mjs`) |
 | `music-guidelines.html` | オリジナル曲の使用ガイドライン(動画・配信の BGM・ゲーム・アレンジ・収益化 OK、クレジット必須、音源の再配布は NG だが Scratch の作品は OK、音源は公開では配らず「きくだけ」の録音で使ってもらう。mp3 がほしい人はページのフォームから申請 → `mlidar_audio_request` がメールアドレスを pgcrypto で暗号化して `mlidar_requests.email_enc` に保存(鍵は Supabase Vault の `mlidar_request_key`。`kind = 'audio'`)。管理者ページの「リクエスト・お問い合わせ」で復号して表示され、メールで音源を送る)。クレジットページ・遊び方・配信ガイドラインからリンク |
-| 公式Discord | 招待リンク https://discord.gg/aMnvqcHzNG(期限なし・#ルール チャンネル行き)。タイトル画面の参加ボタン(`.btn-discord`)と下のタスクバー(`.title-links`)、ホームのドックの「公式Discord」(`a.h-tile.h-discord`)、`guide.html` の案内枠(`.dc-banner`)、`guide.html`・`streaming.html`・`credits.html`・`submit-music.html`・`music-guidelines.html` のお問い合わせの近くに載せている |
+| 公式Discord | **2026-11-29 に名前を「かるわかGAMES公式Discord」に変えた(同じサーバー。招待リンク・チャンネル・ボットはそのまま)。画面の表示も「かるわかGAMES公式Discord」**。招待リンク https://discord.gg/aMnvqcHzNG(期限なし・#ルール チャンネル行き)。タイトル画面の参加ボタン(`.btn-discord`)と下のタスクバー(`.title-links`)、ホームのドックの「公式Discord」(`a.h-tile.h-discord`)、`guide.html` の案内枠(`.dc-banner`)、`guide.html`・`streaming.html`・`credits.html`・`submit-music.html`・`music-guidelines.html` のお問い合わせの近くに載せている |
 | `credits.html` | クレジットページ(ほかの作者さんの曲・フォント・ライブラリ)。外部の曲を足したら表に足す。タイトル画面・ガイド・楽曲募集のリンクから入る |
 | `streaming.html` | 実況・配信ガイドライン(日本語と英語)。外部の曲12曲の収益化の扱いもここに書いてある。外部の曲を足したら表に足す |
 | `css/pages.css` / `js/page-nav.js` | 読みもののページ(遊び方・曲のまとめ・配信ガイドライン・楽曲募集・使用ガイドライン・クレジット)共通の見た目と動き(2026-11-25〜)。各ページの `<style>` のあとに読み込み、ゲームと同じ HUD 風(角を切った枠・ガラス・番号つきの章見出し `h2`・表・フォーム)に上書きする。`page-nav.js` は上にページどうしのナビ(今のページに印・読んだところまでの線)を足し、章見出しや表が画面に入ったらすっと出す。タイトル画面のウィンドウ(iframe)の中ではナビを出さない(`html.in-frame`)。`?v=` は `release.py` が5つのページを書き換え、まとめページ(`tools/collections.mjs`)は `guide.html` の読み込み2行を写す。新しい読みもののページを作るときも、`</head>` の前にこの2行を入れる。**収録曲の表の絞り込み**(1.95.0〜): `guide.html` の表は `<div class="table-wrap" id="song-table" data-filter>`。`tools/build-pages.mjs` が各行に `data-c`(`collections.mjs` のまとめの slug。ジャンルの分け方はまとめと同じ)・`data-lv`(HARD のレベル)・`data-bpm` を書き、`page-nav.js` の `songFilter` が表の上に検索・ジャンル・レベル・BPM のボタンと並べ替えを足す(行を `hidden` にして並べ直すだけ) |

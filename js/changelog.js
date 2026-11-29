@@ -2,6 +2,12 @@
 // 大きな機能追加 = 2つ目の数字を上げる / 不具合修正や小さな改善 = 3つ目の数字を上げる
 export const CHANGELOG = [
   {
+    version: '1.97.2', date: '2026-11-29',
+    notes: [
+      'MUSIC LiDAR 公式Discordは「かるわかGAMES公式Discord」になりました。招待リンクやチャンネル、Discord 認証(/verify)はそのまま使えます',
+    ],
+  },
+  {
     version: '1.97.1', date: '2026-11-29',
     notes: [
       '「Montagem Neon」「Baile Pulse」「Montagem Turbo」を、本来のモンタージェン・ブラジルのファンクに近づけて作り直しました。声のチョップ(母音と音程を変えながらくり返す、声のような新しい音色)が主役になり、ベースは音が割れるほど歪んで音程がすべる 808 になりました',

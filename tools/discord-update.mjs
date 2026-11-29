@@ -1,4 +1,4 @@
-// 更新履歴(js/changelog.js)に増えたバージョンを、公式Discordの「アップデート」チャンネルに投稿する
+// 更新履歴(js/changelog.js)に増えたバージョンを、かるわかGAMES公式Discordの「アップデート」チャンネルに投稿する
 // GitHub Actions(.github/workflows/discord-update.yml)から呼ばれる
 //   node tools/discord-update.mjs <新しい changelog.mjs> [前の changelog.mjs]
 // 前のファイルを渡さないときは、いちばん新しいバージョンだけを投稿する(手動実行用)

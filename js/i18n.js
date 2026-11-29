@@ -139,8 +139,7 @@ const EN = {
   '曲のジャケットとレベルが出る小さなカード。押すとこの曲のページが開きます。記事のじゃまになりません。': 'A small card with the jacket and levels. Clicking it opens this song’s page.',
   'ページの中でそのまま遊べます(重め)。': 'Playable right inside your page (heavier).', '𝕏 で誘う': 'Invite on 𝕏', '候補を入れ替え': 'Shuffle candidates', '投票を始める': 'Start poll',
   '閉じる(投票は続く)': 'Close (poll keeps running)', '締め切って1位の曲を選ぶ': 'Close poll and pick the winner', '配信者が次に遊ぶ曲を投票': 'Vote for the streamer’s next song', '自分も遊んでみる(無料)': 'Play it yourself (free)',
-  '再生位置': 'Position', 'シャッフル': 'Shuffle', '前の曲': 'Previous', '再生': 'Play', '次の曲': 'Next', 'くり返し': 'Repeat',
-  '公式Discordに参加': 'Join the official Discord', '新曲のお知らせ・スコア自慢・いっしょに遊ぶ仲間さがし': 'New songs, score bragging & friends to play with', '公式Discord': 'Official Discord',
+  '再生位置': 'Position', 'シャッフル': 'Shuffle', '前の曲': 'Previous', '再生': 'Play', '次の曲': 'Next', 'くり返し': 'Repeat', '新曲のお知らせ・スコア自慢・いっしょに遊ぶ仲間さがし': 'New songs, score bragging & friends to play with', 'かるわかGAMES公式Discord': 'Karuwaka GAMES official Discord',
   '🤖 オートプレイ(お手本を見る)': '🤖 Auto play (watch a demo)', 'お手本として全部 PERFECT で自動プレイします。記録・ランキングには残りません': 'Plays the chart automatically with all PERFECTs as a demo. Not saved to records or rankings', 'オートプレイは記録・ランキングに残りません': 'Auto play is not saved to records or rankings',
   'Discordで認証': 'Discord verification', '認証で ◎500 プレゼント・新曲のお知らせ・仲間さがし': 'Verify to get ◎500 · new song news · find friends to play with', 'コードを出す': 'Get code', 'Discordを開く': 'Open Discord', 'Discordを開いて貼る': 'Open Discord and paste', '✅ 認証済み': '✅ Verified',
 };

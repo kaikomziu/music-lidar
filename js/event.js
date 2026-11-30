@@ -24,6 +24,11 @@ export function eventActive(id, ms = Date.now()) {
 export const xmasActive = () => eventActive('xmas');
 // 期間の表示用(12/1〜1/31)
 export const XMAS_PERIOD = '12/1〜1/31';
+// クリスマスのボーナス曲(期間中はプレイのコイン3倍。サーバーの mlidar_bonus_songs と同じにする)
+// 外部の作者さんの曲(音源曲 = audio がある曲)は全部。内蔵曲は冬の3曲
+export const XMAS_BONUS_IDS = ['jingle-circuit', 'snowlight-carol', 'snow-globe'];
+export const XMAS_BONUS_MUL = 3;
+export const isXmasBonus = (e) => !!e && !e.local && xmasActive() && (!!e.external || !!e.audio || XMAS_BONUS_IDS.includes(e.id));
 
 // ---------------------------------------------------------------------------
 // 見た目
@@ -54,7 +59,8 @@ function addHomeBanner(songs) {
   main.insertAdjacentHTML('beforebegin', `<div class="xmas-banner" id="xmas-banner">
     <div class="xb-lights" aria-hidden="true"></div>
     <div class="xb-text"><small>CHRISTMAS EVENT ・ ${XMAS_PERIOD}</small><b>🎄 クリスマスイベント開催中!</b>
-    <span>期間限定曲${names ? ' ' + names : ''} ・ クリスマスガチャ ・ 特製MV</span></div></div>`);
+    <span>期間限定曲${names ? ' ' + names : ''} ・ クリスマスガチャ ・ 特製MV</span>
+    <span class="xb-bonus">🎁 ボーナス曲でコイン ×${XMAS_BONUS_MUL}! 外部の作者さんの曲ぜんぶと、冬の3曲(Jingle Circuit・Snowlight Carol・Snow Globe)。選曲画面の「🎄 ボーナス曲」で絞り込めます</span></div></div>`);
 }
 
 // 雪(プレイ中と、タブが裏にあるときは止める)

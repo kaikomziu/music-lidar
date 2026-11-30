@@ -36,7 +36,7 @@ import { initInstall, countPlay, maybeShowInstall } from './install.js';
 import { countVisit, countPlay as countTrafficPlay } from './traffic.js';
 import { initKeyConfig, render as renderKeys, apply as applyKeys } from './keyconfig.js';
 import { initDan, openDan, bestDan, danName } from './dan.js';
-import { initEvent, eventActive } from './event.js';
+import { initEvent, eventActive, isXmasBonus, XMAS_BONUS_MUL } from './event.js';
 import { initSeason, seasonResult } from './season.js';
 import { initSpecials } from './specials.js';
 import { initPoll, syncPollButton } from './poll.js';
@@ -196,7 +196,7 @@ function prepareIdle() {
   ric(step, { timeout: 2000 });
 }
 // 期間限定の曲(event つき)は、そのイベントの期間だけ出す
-const entries = SONGS.filter((def) => !def.event || eventActive(def.event)).map((def) => (def.audio ? fileSongEntry(def) : builtinEntry(def)));
+const entries = SONGS.filter((def) => !def.event || eventActive(def.event)).map((def) => (def.audio ? Object.assign(fileSongEntry(def), { external: true }) : builtinEntry(def))); // external: 音源ファイルの曲(外部の作者さんの曲)
 let tutorialEntry = null; // 使うときに作る
 
 // 前回選んでいた曲。番号だと曲の追加や期間限定曲の出入りでずれるので、曲IDで覚える(昔の保存は番号)
@@ -542,7 +542,7 @@ function bestOf(id, d) {
 // --- 検索・並び替え・絞り込み ---
 const songView = { q: '', sort: load('songSort', 'default'), lv: load('songLv', 'all'), status: load('songStatus', 'all') };
 const LV_FILTERS = [['all', 'すべて'], ['1-4', 'Lv1〜4'], ['5-9', 'Lv5〜9'], ['10-', 'Lv10以上']];
-const STATUS_FILTERS = [['all', 'すべて'], ['fav', '★ お気に入り'], ['new', '未プレイ'], ['nofc', '未フルコンボ'], ['fc', 'フルコンボ済'], ['local', '読み込んだ曲']];
+const STATUS_FILTERS = [['all', 'すべて'], ['bonus', '🎄 ボーナス曲'], ['fav', '★ お気に入り'], ['new', '未プレイ'], ['nofc', '未フルコンボ'], ['fc', 'フルコンボ済'], ['local', '読み込んだ曲']];
 
 // お気に入り(☆)。この端末に曲IDの一覧で保存する
 const favs = new Set(load('favs', []));
@@ -610,6 +610,7 @@ function visibleSongs() {
     if (songView.status === 'fc' && !b?.fc) return false;
     if (songView.status === 'local' && !e.local) return false;
     if (songView.status === 'fav' && !isFav(e)) return false;
+    if (songView.status === 'bonus' && eventActive('xmas') && !isXmasBonus(e)) return false; // 期間が終わったら絞り込まない
     return true;
   });
   const by = {
@@ -633,7 +634,7 @@ function renderFilters() {
   $('bf-n').textContent = n; $('bf-n').hidden = !n;
   const chip = (group, [v, label]) => `<button class="f-chip ${songView[group] === v ? 'sel' : ''}" data-g="${group}" data-v="${v}">${label}</button>`;
   $('song-filters').innerHTML =
-    `<span class="f-label"${diff === 'extra' ? ' title="EXTRA のない曲は HARD のレベルで絞り込み・並べ替えます"' : diff === 'inferno' ? ' title="INFERNO のない曲は EXTRA(なければ HARD)のレベルで絞り込み・並べ替えます"' : ''}>${diff.toUpperCase()}</span>${LV_FILTERS.map((f) => chip('lv', f)).join('')}<span class="f-sep"></span>${STATUS_FILTERS.filter(([v]) => v !== 'local' || entries.some((e) => e.local)).map((f) => chip('status', f)).join('')}`;
+    `<span class="f-label"${diff === 'extra' ? ' title="EXTRA のない曲は HARD のレベルで絞り込み・並べ替えます"' : diff === 'inferno' ? ' title="INFERNO のない曲は EXTRA(なければ HARD)のレベルで絞り込み・並べ替えます"' : ''}>${diff.toUpperCase()}</span>${LV_FILTERS.map((f) => chip('lv', f)).join('')}<span class="f-sep"></span>${STATUS_FILTERS.filter(([v]) => (v !== 'local' || entries.some((e) => e.local)) && (v !== 'bonus' || eventActive('xmas'))).map((f) => chip('status', f)).join('')}`;
 }
 
 function renderList() {
@@ -661,7 +662,7 @@ function renderList() {
       const mark = best?.ap ? 'AP' : best?.fc ? 'FC' : '';
       return `<span class="lv ${d}${d === dOf(e) ? ' cur' : ''}">${e.levels[d]}${mark ? `<span class="mark">${mark}</span>` : ''}</span>`;
     }).join('');
-    b.innerHTML = `${jacketImg(e, 128, 'sc-jacket')}<div class="sc-text"><div class="sc-title">${hotSet.has(e.id) ? '<span class="hot-tag" title="今週の人気曲">🔥</span>' : ''}${e.event ? '<span class="ev-tag">期間限定</span>' : ''}${esc(e.title)}</div><div class="sc-sub">${esc(e.genre)} ・ BPM ${Math.round(e.bpm)}${e.local ? ' ・ LOCAL' : ''}${mvTag(e.id)}</div></div><div class="sc-lv">${lv}</div>`;
+    b.innerHTML = `${jacketImg(e, 128, 'sc-jacket')}${isXmasBonus(e) ? `<span class="bonus-tag" title="クリスマスのボーナス曲(コイン ×${XMAS_BONUS_MUL})">🎁×${XMAS_BONUS_MUL}</span>` : ''}<div class="sc-text"><div class="sc-title">${hotSet.has(e.id) ? '<span class="hot-tag" title="今週の人気曲">🔥</span>' : ''}${e.event ? '<span class="ev-tag">期間限定</span>' : ''}${esc(e.title)}</div><div class="sc-sub">${esc(e.genre)} ・ BPM ${Math.round(e.bpm)}${e.local ? ' ・ LOCAL' : ''}${mvTag(e.id)}</div></div><div class="sc-lv">${lv}</div>`;
     b.querySelector('.sc-text').prepend(favMark(e));
     b.addEventListener('click', () => { if (sel === i) startGame(); else selectSong(i); });
     list.appendChild(b);
@@ -1329,7 +1330,7 @@ function onGameEnd(r) {
       const n = acc.claimableCount();
       $('r-reward').innerHTML = `<span class="coin-ico">◎</span> +${res.gained} コイン` +
         (res.gained === 0 ? ' <span class="muted">(連続送信のため報酬なし)</span>' : '') +
-        (res.bonus === 'weekend' ? ' <span class="r-bonus">週末ボーナス ×1.5</span>' : res.bonus === 'anniv' ? ' <span class="r-bonus">周年記念 ×2</span>' : '') +
+        (res.bonus === 'xmas' ? ` <span class="r-bonus xmas">クリスマスボーナス ×${XMAS_BONUS_MUL}</span>` : res.bonus === 'weekend' ? ' <span class="r-bonus">週末ボーナス ×1.5</span>' : res.bonus === 'anniv' ? ' <span class="r-bonus">周年記念 ×2</span>' : '') +
         (n ? ` ・ <button class="link-btn" data-nav-q>受け取れるクエストが ${n} 件</button>` : '');
       $('r-reward').querySelector('[data-nav-q]')?.addEventListener('click', () => { import('./meta.js').then((m) => m.openScreen('quest')); });
       $('r-growth').innerHTML = resultGrowth(res, r);

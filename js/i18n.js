@@ -101,7 +101,7 @@ const EN = {
   'MUSIC LiDAR をフルで遊ぶ ↗': 'Play the full MUSIC LiDAR ↗', 'MUSIC LiDAR オリジナル': 'MUSIC LiDAR originals',
   'スペース 再生/停止 ・ ←→ 前/次の曲': 'Space play/pause ・ ←→ prev/next', '判定タイミングの自動調整': 'Auto timing adjustment',
   // 選曲の絞り込み・称号など(JS が出す短い文字)
-  'すべて': 'All', 'Lv10以上': 'Lv10+', '★ お気に入り': '★ Favorites', '未プレイ': 'Unplayed', '未フルコンボ': 'Not FC yet', 'フルコンボ済': 'Full combo',
+  'すべて': 'All', 'Lv10以上': 'Lv10+', '🎄 ボーナス曲': '🎄 Bonus songs', '★ お気に入り': '★ Favorites', '未プレイ': 'Unplayed', '未フルコンボ': 'Not FC yet', 'フルコンボ済': 'Full combo',
   '効果なし': 'No effects', '編成: 効果なし': 'Team: no effects', 'まだプレイしていません': 'Not played yet',
   'ルーキー': 'Rookie', 'ブロンズ': 'Bronze', 'シルバー': 'Silver', 'ゴールド': 'Gold', 'プラチナ': 'Platinum', 'ダイヤ': 'Diamond', 'マスター': 'Master', 'グランドマスター': 'Grandmaster', 'レジェンド': 'Legend',
   'ホーム': 'Home', 'リザルト': 'Result', 'ブラウザで遊べる無料4キー音ゲー(リズムゲーム)': 'Free 4-key browser rhythm game', '承認': 'Accept', '断る': 'Decline', '申請する': 'Send request', 'プレイヤーの名前': 'Player name',

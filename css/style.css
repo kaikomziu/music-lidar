@@ -2565,3 +2565,11 @@ body.touch .hl-mi em { display: none; }
   .r3 .r-counts b { font-size: 18px; }
   .r3 .r-acc { font-size: 12px; letter-spacing: 0.04em; }
 }
+
+/* クリスマスのボーナス曲(1.98.0〜): 曲カードの札・リザルトの倍率・お知らせの1行 */
+.bonus-tag { display: inline-block; font-size: 10px; font-weight: 800; color: #3a1b00; background: linear-gradient(90deg, #ffe07a, #ffb347); border-radius: 3px; padding: 0 5px; margin-right: 6px; vertical-align: 2px; letter-spacing: 0; box-shadow: 0 0 8px rgba(255, 196, 80, 0.45); }
+.r-bonus.xmas { color: #fff; background: linear-gradient(90deg, #e0283c, #1f9c50); }
+.xmas-banner .xb-bonus { display: block; margin-top: 4px; font-weight: 700; color: #ffe07a; }
+/* 選曲のジャケットのグリッドでは、ボーナスの札を曲名の上(ジャケットの上)に出して、曲名を狭くしない */
+#select .song-card > .bonus-tag { position: absolute; left: 10px; bottom: 42px; z-index: 2; margin: 0; font-family: var(--font-b); }
+@media (max-width: 760px) { #select .song-card > .bonus-tag { left: 6px; bottom: 34px; font-size: 9px; padding: 0 4px; } }

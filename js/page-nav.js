@@ -56,17 +56,17 @@
     if (sm && logo.firstChild === sm) sm.classList.add('pre');
   }
   // 収録曲の表(data-filter のある .table-wrap)に、検索・ジャンル・レベル・BPM の絞り込みと並べ替えを付ける
-  // 行の data-c(まとめの種類)・data-lv(HARD のレベル)・data-bpm は tools/build-pages.mjs が書く
+  // 行の data-c(まとめの種類)・data-lv(HARD のレベル)・data-bpm・data-dur(長さの秒)は tools/build-pages.mjs が書く
   const GENRES = [['', 'すべて'], ['beginner', 'やさしい'], ['pop', 'ポップ'], ['rock', 'ロック'], ['edm', 'EDM'], ['core', 'コア系'],
     ['jazz', 'ジャズ'], ['wa', '和風'], ['world', 'ワールド'], ['retro', 'レトロ'], ['chill', 'チル'], ['hard', '鬼畜曲']];
   const LVS = [['', 'すべて'], ['1-5', '〜5'], ['6-9', '6〜9'], ['10-12', '10〜12'], ['13-99', '13〜']];
   const BPMS = [['', 'すべて'], ['0-110', '〜110'], ['111-149', '111〜149'], ['150-179', '150〜179'], ['180-999', '180〜']];
-  const SORTS = [['', 'いつもの順'], ['lv', 'レベルが低い順'], ['lv-', 'レベルが高い順'], ['bpm', 'BPMが遅い順'], ['bpm-', 'BPMが速い順'], ['name', '曲名順']];
+  const SORTS = [['', 'いつもの順'], ['lv', 'レベルが低い順'], ['lv-', 'レベルが高い順'], ['bpm', 'BPMが遅い順'], ['bpm-', 'BPMが速い順'], ['dur', '短い順'], ['dur-', '長い順'], ['name', '曲名順']];
   function songFilter(wrap) {
     const tbody = wrap.querySelector('tbody');
     if (!tbody) return;
     const rows = [...tbody.rows].map((tr, i) => ({
-      tr, i, c: (tr.dataset.c || '').split(' '), lv: +tr.dataset.lv || 0, bpm: +tr.dataset.bpm || 0,
+      tr, i, c: (tr.dataset.c || '').split(' '), lv: +tr.dataset.lv || 0, bpm: +tr.dataset.bpm || 0, dur: +tr.dataset.dur || 0,
       name: tr.cells[0].textContent.trim(), text: (tr.cells[0].textContent + ' ' + tr.cells[1].textContent).toLowerCase(),
     }));
     const st = { q: '', g: '', lv: '', bpm: '', sort: '' };
@@ -88,7 +88,7 @@
       const q = st.q.trim().toLowerCase();
       let shown = rows.filter((r) => (!q || q.split(/\s+/).every((w) => r.text.includes(w)))
         && (!st.g || r.c.includes(st.g)) && inRange(r.lv, st.lv) && inRange(r.bpm, st.bpm));
-      const by = { lv: (a, b) => a.lv - b.lv || a.bpm - b.bpm, bpm: (a, b) => a.bpm - b.bpm || a.lv - b.lv, name: (a, b) => a.name.localeCompare(b.name, 'ja') };
+      const by = { lv: (a, b) => a.lv - b.lv || a.bpm - b.bpm, bpm: (a, b) => a.bpm - b.bpm || a.lv - b.lv, dur: (a, b) => a.dur - b.dur || a.lv - b.lv, name: (a, b) => a.name.localeCompare(b.name, 'ja') };
       const key = st.sort.replace('-', '');
       const order = [...rows].sort(by[key] || ((a, b) => a.i - b.i));
       if (st.sort.endsWith('-')) order.reverse();

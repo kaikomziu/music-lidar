@@ -17,6 +17,18 @@ for (const s of songs) if (EXTRA_LEVELS[s.id] && !s.levels.extra) s.levels = { .
 // 内蔵曲の INFERNO のレベルも同じく表にある
 const INFERNO_LEVELS = (await import(pathToFileURL(path.join(root, 'js/songs/inferno-levels.js')).href)).default;
 for (const s of songs) if (INFERNO_LEVELS[s.id] && !s.levels.inferno) s.levels = { ...s.levels, inferno: INFERNO_LEVELS[s.id] };
+// 曲の長さ(秒)の表 js/songs/durations.js。内蔵曲は合成しないと長さが分からないので、ここで1回だけ計算しておく
+// (選曲画面の「短い順・長い順」で、全曲を合成しなくても並べられるように)
+const { composeSong } = await import(pathToFileURL(path.join(root, 'js/composer.js')).href);
+const DUR = {};
+for (const s of songs) {
+  try { DUR[s.id] = Math.round(s.audio ? s.duration : composeSong(s).duration); } catch { /* 長さが分からない曲は表に入れない */ }
+}
+{
+  const p = path.join(root, 'js/songs/durations.js');
+  const body = `// 曲の長さ(秒)。tools/build-pages.mjs(tools/release.py から呼ばれる)が作る。手で直さない\nexport default ${JSON.stringify(DUR)};\n`;
+  if (!fs.existsSync(p) || fs.readFileSync(p, 'utf8') !== body) fs.writeFileSync(p, body);
+}
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // --- 曲数と収録曲一覧を最新にする(検索エンジンが曲ページを見つけられるように) ---
@@ -37,7 +49,7 @@ for (const f of ['index.html', 'guide.html']) {
         `<tr><td><a href="music/${s.urlId}/">${esc(s.title)}</a></td><td>${esc(s.genre)}</td><td>${Math.round(s.bpm)}</td><td class="lv">${lv}</td></tr>`;
       row = row.replace(/<td class="lv">[^<]*<\/td>/, `<td class="lv">${lv}</td>`); // レベルは曲ファイルに合わせる
       // 絞り込み(js/page-nav.js)用: まとめの種類・HARD のレベル・BPM・元の並び順
-      row = row.replace(/^<tr[^>]*>/, `<tr data-c="${collectionsOf(s).map((c) => c.slug).join(' ')}" data-lv="${s.levels.hard}" data-bpm="${Math.round(s.bpm)}">`);
+      row = row.replace(/^<tr[^>]*>/, `<tr data-c="${collectionsOf(s).map((c) => c.slug).join(' ')}" data-lv="${s.levels.hard}" data-bpm="${Math.round(s.bpm)}" data-dur="${DUR[s.id] || 0}">`);
       if (s.event && !row.includes('期間限定')) row = row.replace(/(<\/a><\/td><td>)([^<]*)/, `$1$2(${EVENT_LABEL[s.event] || '期間限定'})`);
       return '      ' + row;
     }).join('\n');

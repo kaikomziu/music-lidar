@@ -4,7 +4,7 @@
 
 - **書いていないことが必要になったら、コードを読んでこのファイルに追記する。** 仕組みを変えたら、同じコミットでここも直す
 - コードと食い違っていたら、コードが正しい。気づいたらここを直す
-- 最終更新: 2026-12-02(1.99.0 時点)
+- 最終更新: 2026-12-02(1.99.1 時点)
 
 ---
 
@@ -248,6 +248,11 @@ export default {
 - ギミック曲では流れる速さを1倍より速くしない(`speed` は 1 以下だけ使う。遅くする・止めるのはよい)
 - **譜面メーカー(1.80.1〜)**: ギミックの種類に「画面が動く」7つ(移動・判定ライン移動・上下反転・回転・画面揺れ・フラッシュ・点滅)を追加(`maker.js` の `syncGimmickForm` / `applyGimmick` / `gimmickText`)。判定ライン移動は%で入れる。サーバー(`mlidar_chart_save`)はギミックの種類を見ないので、そのまま保存できる
 - 譜面を差し替えて遊ぶとき(みんなの譜面・テストプレイ・練習・リプレイ)は、その譜面のギミックに `flip` / `spin` / `shake` / `flash` / `strobe` があれば(`buildScroll` の `intense`)、始める前に同じ注意を出す(`confirmPhotosensitive(entry, custom)`)
+
+### 曲の長さの表(`js/songs/durations.js`。1.99.1〜)
+- 曲ID → 長さ(秒)。`tools/build-pages.mjs`(`release.py` から呼ばれる)が作る。内蔵曲は `composeSong` で、音源曲は曲ファイルの `duration`。**手で直さない**
+- 内蔵曲のエントリーの `duration` は読むと合成と譜面作りが走る(重い)ので、選曲画面の並び順「短い順」「長い順」(`song-sort` の `len` / `len-desc`)は `main.js` の `lenOf(e)` でこの表を使う(表にない曲は、読み込んだ曲などの `duration`)
+- 遊び方ガイドの収録曲の表の行にも `data-dur` を付け、`page-nav.js` の並べ替えに「短い順」「長い順」がある
 
 ### 譜面中の演出(`storyboard.js`。1.99.0〜)
 - 図形・文字・画像が出てきて動く演出。**ギミックの1つ `type: 'obj'`** として `gimmicks` に書く(曲ファイルは拍、譜面メーカーは秒。書き方は `storyboard.js` の先頭)。`buildScroll` が `buildStoryboard` を呼んで `scroll.sb` に入れる(演出は `moves` / `intense` に数えないので、光の点滅の注意は出ない)

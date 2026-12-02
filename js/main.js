@@ -1,5 +1,6 @@
 import { langPref, setLang } from './i18n.js'; // 多言語表示(いちばん先に読んで、画面の文字を置き換える)
 import SONGS from './songs/index.js';
+import SONG_DUR from './songs/durations.js'; // 曲の長さの表(tools/build-pages.mjs が作る)
 import { composeSong, candidatesFromEvents, generateChart, shapeHolds, chartStats, DIFFS, ALL_DIFFS, hashStr, extraParam, infernoParam } from './composer.js';
 import EXTRA_LEVELS, { BOOST as EXTRA_BOOST } from './songs/extra-levels.js'; // 内蔵曲の EXTRA のレベルと、1.85.0 で足した曲の EXTRA の追加の値(tools/extra-levels.mjs で作る)
 import INFERNO_LEVELS, { BOOST as INFERNO_BOOST } from './songs/inferno-levels.js'; // 内蔵曲の INFERNO のレベル(tools/extra-levels.mjs で作る)
@@ -540,6 +541,8 @@ function bestOf(id, d) {
 }
 
 // --- 検索・並び替え・絞り込み ---
+// 曲の長さ(秒)。内蔵曲は e.duration を読むと合成が走るので、公開のときに作った表(durations.js)を使う
+const lenOf = (e) => SONG_DUR[e.id] ?? (e.local || e.external || e.audio ? e.duration || 0 : 0);
 const songView = { q: '', sort: load('songSort', 'default'), lv: load('songLv', 'all'), status: load('songStatus', 'all') };
 const LV_FILTERS = [['all', 'すべて'], ['1-4', 'Lv1〜4'], ['5-9', 'Lv5〜9'], ['10-', 'Lv10以上']];
 const STATUS_FILTERS = [['all', 'すべて'], ['bonus', '🎄 ボーナス曲'], ['fav', '★ お気に入り'], ['new', '未プレイ'], ['nofc', '未フルコンボ'], ['fc', 'フルコンボ済'], ['local', '読み込んだ曲']];
@@ -618,6 +621,8 @@ function visibleSongs() {
     'level-desc': (a, b) => entries[b].levels[dOf(entries[b])] - entries[a].levels[dOf(entries[a])],
     bpm: (a, b) => entries[a].bpm - entries[b].bpm,
     'bpm-desc': (a, b) => entries[b].bpm - entries[a].bpm,
+    len: (a, b) => lenOf(entries[a]) - lenOf(entries[b]),
+    'len-desc': (a, b) => lenOf(entries[b]) - lenOf(entries[a]),
     name: (a, b) => entries[a].title.localeCompare(entries[b].title, 'ja'),
     score: (a, b) => (bestOf(entries[b].id, dOf(entries[b]))?.score ?? -1) - (bestOf(entries[a].id, dOf(entries[a]))?.score ?? -1),
     'score-asc': (a, b) => (bestOf(entries[a].id, dOf(entries[a]))?.score ?? -1) - (bestOf(entries[b].id, dOf(entries[b]))?.score ?? -1),

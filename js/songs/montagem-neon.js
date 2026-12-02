@@ -29,6 +29,29 @@ export default {
   levels: { easy: 3, normal: 6, hard: 10 },
   preview: 32,
   chart: { normal: { minGap: 0.15 }, hard: { minGap: 0.1, maxNps: 8.5, chordP: 0.35 } },
+  // 譜面中の演出(図形・文字。書き方は js/storyboard.js)
+  gimmicks: [
+    // イントロ: 大きな文字が拍でふくらむ
+    { beat: 0, type: 'obj', beats: 30, shape: 'text', text: 'MONTAGEM', layer: 'back', color: '#ff3df0', add: true, pulse: 0.08,
+      from: { x: 0.5, y: 0.3, s: 0.12, a: 0.35 }, to: { x: 0.5, y: 0.26, s: 0.15, a: 0.5 }, ease: 'linear', fadeIn: 1 },
+    // 1回目のドロップ: 真ん中から輪が広がる
+    { beat: 32, type: 'obj', beats: 2, shape: 'ring', layer: 'back', color: '#ff3df0', add: true, from: { s: 0.1, a: 1 }, to: { s: 1.6, a: 0 }, ease: 'out' },
+    { beat: 32.5, type: 'obj', beats: 2, shape: 'ring', layer: 'back', color: '#5ef2ff', add: true, from: { s: 0.1, a: 1 }, to: { s: 1.3, a: 0 }, ease: 'out' },
+    // ドロップ中: 星が左右から横切る(8拍ごと)
+    ...[40, 48, 56, 64, 72, 80, 88].map((b, i) => ({
+      beat: b, type: 'obj', beats: 4, shape: 'star', layer: 'back', color: i % 2 ? '#5ef2ff' : '#ff3df0', add: true, spin: i % 2 ? -180 : 180,
+      from: { x: i % 2 ? 1.1 : -0.1, y: 0.18 + (i % 3) * 0.12, s: 0.12, a: 0.9 }, to: { x: i % 2 ? -0.1 : 1.1, y: 0.25 + (i % 3) * 0.1, s: 0.08, a: 0.9 }, ease: 'inout',
+    })),
+    // 落ち: 大きな丸(月)がゆっくり上がる
+    { beat: 96, type: 'obj', beats: 32, shape: 'circle', layer: 'back', color: '#ff7ce6', from: { x: 0.5, y: 0.55, s: 0.5, a: 0 }, to: { x: 0.5, y: 0.25, s: 0.62, a: 0.35 }, ease: 'out', fadeOut: 1 },
+    { beat: 96, type: 'obj', beats: 32, shape: 'ring', layer: 'back', color: '#ffffff', add: true, pulse: 0.15, from: { x: 0.5, y: 0.55, s: 0.58, a: 0 }, to: { x: 0.5, y: 0.25, s: 0.7, a: 0.4 }, ease: 'out', fadeOut: 1 },
+    // 2回目のドロップ: 輪 → 両脇でひし形が回る → 文字が上を流れる(ノーツの前。少し透ける)
+    { beat: 128, type: 'obj', beats: 2, shape: 'ring', layer: 'back', color: '#ffffff', add: true, from: { s: 0.1, a: 1 }, to: { s: 1.8, a: 0 }, ease: 'out' },
+    { beat: 128, type: 'obj', beats: 64, shape: 'diamond', layer: 'back', color: '#ff3df0', add: true, pulse: 0.25, spin: 90, from: { x: 0.12, y: 0.4, s: 0.16, a: 0.7 }, fadeOut: 0.5 },
+    { beat: 128, type: 'obj', beats: 64, shape: 'diamond', layer: 'back', color: '#5ef2ff', add: true, pulse: 0.25, spin: -90, from: { x: 0.88, y: 0.4, s: 0.16, a: 0.7 }, fadeOut: 0.5 },
+    { beat: 160, type: 'obj', beats: 16, shape: 'text', text: 'NEON NEON NEON', layer: 'front', color: '#ff3df0', fill: false,
+      from: { x: 1.4, y: 0.12, s: 0.09, a: 0.6 }, to: { x: -0.4, y: 0.12, s: 0.09, a: 0.6 }, ease: 'linear' },
+  ],
   compose(s) {
     // タンボルゾン(ブラジルのファンクのリズム)
     const tamb = { kick: 'X..x..X...x..X..', clap: '....X..x...X..x.', hat: 'x.x.x.x.x.x.x.x.' };

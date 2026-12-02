@@ -11,6 +11,8 @@ export const CHART_ERR = {
   NOT_OWNER: '自分の譜面ではありません',
   BAD_CHART: '譜面データが正しくありません',
   AUTH: 'ログインが必要です',
+  TOO_BIG: '演出の画像が多すぎます(譜面全体で 2MB まで)',
+  IMAGE_ADMIN_ONLY: '演出の画像を使えるのは管理者だけです',
 };
 
 // notes: [{t, lane, end?}] (秒) → [[ms, lane, endMs|null]]

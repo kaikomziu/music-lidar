@@ -450,6 +450,15 @@ input[type=range].ed-pos { width: calc(100% - 40px); margin: 8px 20px 12px; acce
 .gp-title { font-weight: 700; margin-bottom: 8px; color: #c49bff; }
 .gp-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 8px; }
 .gp-row[hidden] { display: none; }
+.ed-gpop.obj { width: 300px; max-height: calc(100vh - 16px); overflow-y: auto; }
+.gp-obj[hidden] { display: none; }
+.gp-o-prev { display: block; width: 100%; aspect-ratio: 16 / 9; height: auto; margin-bottom: 8px; border-radius: 8px; border: 1px solid var(--panel-line); background: #060918; }
+.gp-o-tbl { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 8px; }
+.gp-o-tbl th { font-weight: 600; color: var(--muted, #9aa3c7); text-align: left; padding: 2px 4px 2px 0; white-space: nowrap; }
+.gp-o-tbl td { padding: 2px; }
+.gp-o-tbl input { width: 100%; box-sizing: border-box; background: rgba(0, 0, 0, 0.45); color: var(--text); border: 1px solid var(--panel-line); border-radius: 6px; padding: 4px 6px; font: inherit; font-size: 12px; }
+.gp-row input[type="color"] { padding: 2px; height: 30px; }
+.gp-row.gp-chk input { width: auto; }
 .gp-row select, .gp-row input { width: 110px; background: rgba(0, 0, 0, 0.45); color: var(--text); border: 1px solid var(--panel-line); border-radius: 8px; padding: 6px 8px; font: inherit; font-size: 13px; }
 .gp-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .gp-actions button { padding: 8px 12px; font-size: 13px; font-family: var(--font-b); letter-spacing: 0; }

@@ -1,6 +1,7 @@
 // ゲーム本体: 判定・スコア・3D風レーン描画・LiDAR演出
 import { getCtx, bgmOut, bgmOutFor, nowAudio, playTap } from './audio.js';
 import { NO_SCROLL } from './gimmick.js';
+import { drawStoryboard } from './storyboard.js';
 import { noteColors, lineColors, hitKind, drawPart, partColor } from './skins.js';
 
 export const LANE_COLORS = ['#5ef2ff', '#ff4fd8', '#ff4fd8', '#5ef2ff'];
@@ -580,6 +581,9 @@ export class Game {
     }
     if (!green) this.cloud.draw(g, W, H, Math.max(0, t), this.bpm, energy, this.color, F.cloud * (mvOn ? 0.3 : 1));
     if (!green && this.settings.bgDim > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(0.85, this.settings.bgDim / 100)})`; g.fillRect(0, 0, W, H); } // 設定の「背景の暗さ」
+    // 譜面の演出(図形・画像)のうち、レーンの後ろに出すもの。画面に固定(回転などのギミックでは動かない)
+    const sbd = this.scroll.sb;
+    if (sbd) drawStoryboard(g, sbd, t, W, H, 'back');
 
     // 画面が動くギミック(上下反転・回転・揺れ)。画面の真ん中を軸にする。HUD(スコアなど)は動かさない
     // 設定の「光の点滅・画面の揺れを減らす」(settings.calm)がオンなら、揺れ・フラッシュ・点滅は出さない
@@ -780,6 +784,7 @@ export class Game {
     g.restore();
 
     if (moving) g.restore();
+    if (sbd) drawStoryboard(g, sbd, t, W, H, 'front'); // ノーツの前に出す演出(HUD よりは下)
     this.drawHud(G, t, perfNow);
     // フラッシュ・点滅(画面全体が白く光る)
     if (sc.moves && !calm) {

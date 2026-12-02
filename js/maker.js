@@ -1,6 +1,7 @@
 // 譜面メーカー(エディタ)と「みんなの譜面」
 import { getCtx, bgmOut, bgmOutFor, nowAudio, playTap, stopPreview } from './audio.js';
 import { buildScroll } from './gimmick.js';
+import { SHAPES, SHAPE_NAMES, EASES, buildStoryboard, drawStoryboard } from './storyboard.js';
 import { load, save } from './storage.js';
 import * as acc from './account.js';
 import { LANE_COLORS, laneOf, keyNames } from './game.js';
@@ -204,7 +205,7 @@ export function initMaker(api_) {
     pushUndo();
     ed.notes = ed.entry.charts[d].map((n) => ({ ...n }));
     if (!ed.gimmicks.length && ed.entry.gimmicks?.length) {
-      ed.gimmicks = ed.entry.gimmicks.map((g) => ({ t: g.beat * (60 / ed.entry.bpm), type: g.type, dur: (g.beats || 0) * (60 / ed.entry.bpm), to: g.to ?? 0 }));
+      ed.gimmicks = ed.entry.gimmicks.map((g) => beatsToSec(g, 60 / ed.entry.bpm));
     }
     changed();
     ui.toast(`${d.toUpperCase()} の譜面を読み込みました。自由に手直ししてください`);
@@ -233,6 +234,7 @@ export function initMaker(api_) {
   $('gp-ok').addEventListener('click', applyGimmick);
   $('gp-del').addEventListener('click', () => { if (ed.gEdit?.index != null) { pushUndo(); ed.gimmicks.splice(ed.gEdit.index, 1); changed(); } closeGimmick(); });
   $('gp-cancel').addEventListener('click', closeGimmick);
+  initObjForm();
 
   const cv = $('ed-canvas');
   cv.addEventListener('pointerdown', onDown);
@@ -499,8 +501,9 @@ function updateInfo() {
   const cnt = { stop: 0, speed: 0, cover: 0, hidden: 0, sway: 0 };
   for (const g of ed.gimmicks) cnt[g.type] = (cnt[g.type] || 0) + 1;
   const moving = ed.gimmicks.filter((g) => ['shift', 'judge', 'flip', 'spin', 'shake', 'flash', 'strobe'].includes(g.type)).length;
+  const objs = cnt.obj || 0;
   $('ed-info').innerHTML = `<div><b>${n.length}</b> ノーツ(ロング ${ln})</div>
-    <div>ギミック: 停止 ${cnt.stop} / 変速 ${cnt.speed} / 隠し ${cnt.cover} / 消える ${cnt.hidden} / 揺れる ${cnt.sway} / 画面が動く ${moving}</div>
+    <div>ギミック: 停止 ${cnt.stop} / 変速 ${cnt.speed} / 隠し ${cnt.cover} / 消える ${cnt.hidden} / 揺れる ${cnt.sway} / 画面が動く ${moving} / 演出 ${objs}</div>
     <div>BPM ${ed.bpm.toFixed(ed.entry?.local ? 2 : 0)} ・ ${fmt(duration())}</div>`;
 }
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -601,7 +604,15 @@ function fixAll() {
 // ---------------------------------------------------------------------------
 // テストプレイ・投稿
 // ---------------------------------------------------------------------------
-function engineGimmicks() { return ed.gimmicks.map((g) => ({ t: g.t, type: g.type, dur: g.dur || 0, to: g.to ?? 0 })); }
+function engineGimmicks() { return ed.gimmicks.map((g) => (g.type === 'obj' ? JSON.parse(JSON.stringify(g)) : { t: g.t, type: g.type, dur: g.dur || 0, to: g.to ?? 0 })); }
+// 曲ファイルのギミック(拍)を譜面メーカーの形(秒)にする
+function beatsToSec(g, sp) {
+  if (g.type !== 'obj') return { t: g.beat * sp, type: g.type, dur: (g.beats || 0) * sp, to: g.to ?? 0 };
+  const { beat, beats, keys, ...rest } = g;
+  const o = { ...rest, t: g.t ?? beat * sp, dur: g.dur ?? (beats || 1) * sp };
+  if (keys?.length) o.keys = keys.map(({ beat: kb, ...k }) => ({ ...k, t: k.t ?? kb * sp }));
+  return o;
+}
 
 function testPlay(withLyrics = lyr.on) {
   if (!ed.notes.length) { ui.toast('ノーツを置いてからテストできます'); return; }
@@ -740,7 +751,7 @@ export function draw() {
   ed.gimmicks.forEach((gm) => {
     const y = yOf(L, gm.t);
     if (y < -40 || (y > L.H + 40 && yOf(L, gm.t + (gm.dur || 0)) > L.H)) return;
-    const col = { stop: '#c49bff', speed: '#ffd25e', hidden: '#ff7ce6', sway: '#9dff4f', shift: '#7dc4ff', judge: '#7dc4ff', flip: '#ff9d5e', spin: '#ff9d5e', shake: '#ff5e7d', flash: '#ffffff', strobe: '#ffffff' }[gm.type] || '#5ef2ff';
+    const col = { obj: '#5effb0', stop: '#c49bff', speed: '#ffd25e', hidden: '#ff7ce6', sway: '#9dff4f', shift: '#7dc4ff', judge: '#7dc4ff', flip: '#ff9d5e', spin: '#ff9d5e', shake: '#ff5e7d', flash: '#ffffff', strobe: '#ffffff' }[gm.type] || '#5ef2ff';
     if (gm.dur > 0) {
       const y2 = yOf(L, gm.t + gm.dur);
       g.fillStyle = col + '33';
@@ -826,6 +837,7 @@ function gimmickText(gm) {
   const beats = (gm.dur || 0) / spb();
   const bs = Math.round(beats * 100) / 100;
   if (gm.type === 'stop') return `停止 ${bs}拍`;
+  if (gm.type === 'obj') return `演出 ${SHAPE_NAMES[gm.shape] || ''}${gm.shape === 'text' && gm.text ? `「${gm.text}」` : ''} ${bs}拍${gm.layer === 'front' ? '(前)' : ''}`;
   if (gm.type === 'speed') return `速さ ×${gm.to}${bs ? ` (${bs}拍で)` : ''}`;
   if (gm.type === 'sway') return gm.to > 0 ? `揺れる ×${gm.to}` : '揺れ 止める';
   if (gm.type === 'hidden') return gm.to > 0 ? `消える ${Math.round(gm.to * 100)}%` : '消える 解除';
@@ -948,6 +960,7 @@ function openGimmick(index, t, cx, cy) {
   $('gp-to').value = gm.type === 'cover' || gm.type === 'hidden' || gm.type === 'judge' ? Math.round((gm.to ?? 0.4) * 100) : gm.to ?? 1; // 割合の種類は%で見せる
   $('gp-title').textContent = `${fmtMs(gm.t)} のギミック`;
   $('gp-del').hidden = index == null;
+  if (gm.type === 'obj') fillObjForm(gm);
   syncGimmickForm(true);
   const pop = $('ed-gpop');
   pop.hidden = false;
@@ -957,9 +970,14 @@ function openGimmick(index, t, cx, cy) {
 }
 function syncGimmickForm(keep) {
   const type = $('gp-type').value;
-  $('gp-to-row').hidden = type === 'stop';
+  const isObj = type === 'obj';
+  $('gp-obj').hidden = !isObj;
+  $('ed-gpop').classList.toggle('obj', isObj);
+  if (isObj && keep !== true) { fillObjForm(null); $('gp-dur').value = 4; }
+  if (isObj) startObjPreview(); else stopObjPreview();
+  $('gp-to-row').hidden = type === 'stop' || isObj;
   $('gp-dur-row').hidden = type === 'flash'; // フラッシュは一瞬なので長さはない
-  $('gp-dur-label').textContent = type === 'stop' ? '止まる長さ(拍)' : '変化にかける拍(0で一瞬)';
+  $('gp-dur-label').textContent = type === 'stop' ? '止まる長さ(拍)' : isObj ? '出ている長さ(拍)' : '変化にかける拍(0で一瞬)';
   $('gp-to-label').textContent = {
     speed: '速さの倍率(0.1〜4)', sway: '揺れ幅(レーン幅の倍率・0〜1.5。0で止まる)', hidden: '消える範囲(%・0で解除)',
     shift: 'ずらす量(レーン幅の倍率・-2〜2。0で真ん中)', judge: '判定ラインの高さ(画面の%・-40〜10。マイナスで上へ。0で元の位置)',
@@ -993,6 +1011,7 @@ function syncGimmickForm(keep) {
     shake: '画面がガタガタ揺れます。0 で止めます。設定で「揺れを減らす」にしている人には出ません。',
     flash: 'その瞬間、画面が白く光ります。設定で「点滅を減らす」にしている人には出ません。',
     strobe: '拍ごとに画面が光ります(1秒に3回まで)。0 で止めます。設定で「点滅を減らす」にしている人には出ません。',
+    obj: '図形・文字・画像を出して動かします。「出たとき」から「消えるとき」へ動きます。横・縦は画面の%(50 が真ん中)、大きさは画面の短い辺の%。「ノーツの前」は少し透けます。',
   }[type];
 }
 function applyGimmick() {
@@ -1009,14 +1028,126 @@ function applyGimmick() {
   if (type === 'spin') to = Math.max(-1440, Math.min(1440, to || 0));
   if (type === 'shake' || type === 'flash' || type === 'strobe') to = Math.max(0, Math.min(1, to || 0));
   if (type === 'stop' && dur <= 0) { ui.toast('止まる長さを入れてください'); return; }
+  let gm;
+  if (type === 'obj') {
+    gm = readObjForm(ed.gEdit.t, Math.max(spb() / 4, dur));
+    if (gm.shape === 'image' && !gm.src) { ui.toast('画像を選んでください'); return; }
+  } else gm = { t: ed.gEdit.t, type, dur: type === 'flash' ? 0 : dur, to: type === 'stop' ? 0 : to };
   pushUndo();
-  const gm = { t: ed.gEdit.t, type, dur: type === 'flash' ? 0 : dur, to: type === 'stop' ? 0 : to };
   if (ed.gEdit.index != null) ed.gimmicks[ed.gEdit.index] = gm; else ed.gimmicks.push(gm);
   ed.gimmicks.sort((a, b) => a.t - b.t);
   changed(false);
   closeGimmick();
 }
-function closeGimmick() { $('ed-gpop').hidden = true; ed.gEdit = null; }
+function closeGimmick() { $('ed-gpop').hidden = true; ed.gEdit = null; stopObjPreview(); }
+
+// --- 演出(図形・文字・画像)の入力欄 ---
+const OBJ_KEYS = ['x', 'y', 's', 'r', 'a'];
+const OBJ_SCALE = { x: 100, y: 100, s: 100, r: 1, a: 100 }; // 入力欄は%(回転は度)
+let objSrc = null, objPrevRaf = 0;
+function initObjForm() {
+  if (!$('gp-o-shape')) return; // 古いページ(作り直す前の HTML)では演出の欄がない
+  $('gp-o-shape').innerHTML = SHAPES.map((k) => `<option value="${k}">${SHAPE_NAMES[k]}${k === 'image' ? '(管理者)' : ''}</option>`).join('');
+  $('gp-o-ease').innerHTML = Object.entries(EASES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('gp-o-shape').addEventListener('change', syncObjRows);
+  $('gp-o-img').addEventListener('click', pickObjImage);
+}
+function syncObjRows() {
+  const sh = $('gp-o-shape').value;
+  $('gp-o-text-row').hidden = sh !== 'text';
+  $('gp-o-img-row').hidden = sh !== 'image';
+  $('gp-o-img').textContent = objSrc ? '選び直す…' : '選ぶ…';
+}
+function fillObjForm(gm) {
+  const g = gm || { shape: 'circle', layer: 'back', color: '#5ef2ff', ease: 'inout', from: { x: 0.3, y: 0.4, s: 0.2, r: 0, a: 1 }, to: { x: 0.7, y: 0.4, s: 0.3, r: 0, a: 0 } };
+  $('gp-o-shape').value = g.shape;
+  $('gp-o-layer').value = g.layer === 'front' ? 'front' : 'back';
+  $('gp-o-color').value = /^#[0-9a-fA-F]{6}$/.test(g.color || '') ? g.color : '#5ef2ff';
+  $('gp-o-ease').value = EASES[g.ease] ? g.ease : 'linear';
+  $('gp-o-text').value = g.text ?? 'LiDAR';
+  const from = { x: 0.5, y: 0.5, s: 0.2, r: 0, a: 1, ...g.from }, to = { ...from, ...g.to };
+  for (const k of OBJ_KEYS) {
+    $(`gp-o-${k}0`).value = Math.round(from[k] * OBJ_SCALE[k]);
+    $(`gp-o-${k}1`).value = Math.round(to[k] * OBJ_SCALE[k]);
+  }
+  $('gp-o-pulse').value = Math.round((g.pulse || 0) * 100);
+  $('gp-o-spin').value = g.spin || 0;
+  $('gp-o-line').checked = g.fill === false;
+  $('gp-o-add').checked = !!g.add;
+  objSrc = g.src || null;
+  if (ed.gEdit) ed.gEdit.keys = g.keys || null; // 曲ファイルから来た途中の形はそのまま残す
+  syncObjRows();
+}
+function readObjForm(t, dur) {
+  const shape = $('gp-o-shape').value;
+  const p = (i) => Object.fromEntries(OBJ_KEYS.map((k) => [k, (+$(`gp-o-${k}${i}`).value || 0) / OBJ_SCALE[k]]));
+  const gm = { t, type: 'obj', dur, shape, layer: $('gp-o-layer').value, color: $('gp-o-color').value, ease: $('gp-o-ease').value, from: p(0), to: p(1) };
+  const pulse = Math.max(0, Math.min(100, +$('gp-o-pulse').value || 0)) / 100;
+  const spin = Math.max(-1440, Math.min(1440, +$('gp-o-spin').value || 0));
+  if (pulse) gm.pulse = pulse;
+  if (spin) gm.spin = spin;
+  if ($('gp-o-line').checked) gm.fill = false;
+  if ($('gp-o-add').checked) gm.add = true;
+  if (shape === 'text') gm.text = $('gp-o-text').value.slice(0, 40);
+  if (shape === 'image' && objSrc) gm.src = objSrc;
+  if (ed.gEdit?.keys?.length) {
+    const ks = ed.gEdit.keys.filter((k) => k.t > t && k.t < t + dur);
+    if (ks.length) gm.keys = ks;
+  }
+  return gm;
+}
+// 画像は管理者だけ。512px までに縮めて WebP の data URL にする(譜面と一緒に保存する)
+function pickObjImage() {
+  if (!acc.isAdmin()) { ui.toast('画像を使えるのは管理者だけです'); return; }
+  const inp = document.createElement('input');
+  inp.type = 'file';
+  inp.accept = 'image/png,image/jpeg,image/webp,image/gif';
+  inp.onchange = async () => {
+    const f = inp.files?.[0];
+    if (!f) return;
+    try {
+      const bmp = await createImageBitmap(f);
+      const k = Math.min(1, 512 / Math.max(bmp.width, bmp.height));
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(bmp.width * k));
+      c.height = Math.max(1, Math.round(bmp.height * k));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      let url = c.toDataURL('image/webp', 0.85);
+      if (!url.startsWith('data:image/webp')) url = c.toDataURL('image/png');
+      if (url.length > 400000) { ui.toast('画像が大きすぎます(縮めても 300KB をこえました)'); return; }
+      objSrc = url;
+      syncObjRows();
+    } catch { ui.toast('画像を読み込めませんでした'); }
+  };
+  inp.click();
+}
+// 入力中の演出を小さな画面でくり返し見せる
+function startObjPreview() {
+  if (objPrevRaf) return;
+  const t0 = performance.now();
+  const loop = () => {
+    objPrevRaf = requestAnimationFrame(loop);
+    if ($('ed-gpop').hidden || $('gp-type').value !== 'obj') return;
+    const cv = $('gp-o-prev'), g = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const dur = Math.max(spb() / 4, (+$('gp-dur').value || 1) * spb());
+    const gm = readObjForm(0, dur);
+    if (gm.shape === 'image' && !gm.src) gm.shape = 'rect';
+    delete gm.keys;
+    const sb = buildStoryboard([gm], ed.bpm);
+    const t = ((performance.now() - t0) / 1000) % (dur + 0.6);
+    g.fillStyle = '#060918';
+    g.fillRect(0, 0, W, H);
+    if (sb) drawStoryboard(g, sb, t, W, H, 'back');
+    // レーンの目安
+    const lw = W * 0.09, x0 = W / 2 - lw * 2;
+    for (let l = 0; l < 4; l++) { g.fillStyle = l % 2 ? 'rgba(20,28,60,0.7)' : 'rgba(14,20,46,0.7)'; g.fillRect(x0 + l * lw, 0, lw, H); }
+    g.fillStyle = 'rgba(94,242,255,0.8)';
+    g.fillRect(x0, H * 0.82, lw * 4, 2);
+    if (sb) drawStoryboard(g, sb, t, W, H, 'front');
+  };
+  loop();
+}
+function stopObjPreview() { cancelAnimationFrame(objPrevRaf); objPrevRaf = 0; }
 
 // --- キーボード(main.js から呼ばれる) ---
 export function makerKeydown(ev) {

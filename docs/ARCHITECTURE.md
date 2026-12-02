@@ -4,7 +4,7 @@
 
 - **書いていないことが必要になったら、コードを読んでこのファイルに追記する。** 仕組みを変えたら、同じコミットでここも直す
 - コードと食い違っていたら、コードが正しい。気づいたらここを直す
-- 最終更新: 2026-11-30(1.98.0 時点)
+- 最終更新: 2026-12-02(1.99.0 時点)
 
 ---
 
@@ -248,6 +248,15 @@ export default {
 - ギミック曲では流れる速さを1倍より速くしない(`speed` は 1 以下だけ使う。遅くする・止めるのはよい)
 - **譜面メーカー(1.80.1〜)**: ギミックの種類に「画面が動く」7つ(移動・判定ライン移動・上下反転・回転・画面揺れ・フラッシュ・点滅)を追加(`maker.js` の `syncGimmickForm` / `applyGimmick` / `gimmickText`)。判定ライン移動は%で入れる。サーバー(`mlidar_chart_save`)はギミックの種類を見ないので、そのまま保存できる
 - 譜面を差し替えて遊ぶとき(みんなの譜面・テストプレイ・練習・リプレイ)は、その譜面のギミックに `flip` / `spin` / `shake` / `flash` / `strobe` があれば(`buildScroll` の `intense`)、始める前に同じ注意を出す(`confirmPhotosensitive(entry, custom)`)
+
+### 譜面中の演出(`storyboard.js`。1.99.0〜)
+- 図形・文字・画像が出てきて動く演出。**ギミックの1つ `type: 'obj'`** として `gimmicks` に書く(曲ファイルは拍、譜面メーカーは秒。書き方は `storyboard.js` の先頭)。`buildScroll` が `buildStoryboard` を呼んで `scroll.sb` に入れる(演出は `moves` / `intense` に数えないので、光の点滅の注意は出ない)
+- 1つの演出 = `t0`〜`t1` のあいだ出ている形。状態 `x, y`(画面の割合)・`s`(短い辺の割合)・`r`(度)・`a`(不透明度)を `from` → 途中の `keys`(曲ファイルだけ)→ `to` へ `ease` で動かす。ほかに `pulse`(拍でふくらむ)・`spin`(回り続ける)・`fill: false`(線だけ)・`add`(光を足す)・`fadeIn` / `fadeOut`
+- 形: circle / ring / rect / tri / diamond / star / cross / line / text(40文字まで)/ image
+- 描く所: `game.js` の `render`。`layer: 'back'` は背景(MV・点群・背景の暗さ)のあと、回転などのギミックの変換の外(画面に固定)。`layer: 'front'` はノーツ・パーティクルのあと、HUD の前。**front は不透明度 0.9 まで**(ノーツが完全には隠れない)
+- 画像: `data:image/(png|jpeg|webp|gif);base64,...` か、サイトの中の `img/...` だけ読む(`safeSrc`。外のサイトの画像は読まない)。譜面メーカーでは管理者だけが選べ、512px までに縮めた WebP の data URL を譜面のギミックにそのまま入れる。サーバー(`mlidar_chart_save`)も、`src` を持つギミックは管理者以外を `IMAGE_ADMIN_ONLY` で断り、ギミック全体は 2MB まで(`TOO_BIG`)
+- 譜面メーカー: ギミックの種類「図形・文字・画像」(`#gp-obj` の欄。`maker.js` の `fillObjForm` / `readObjForm` / `startObjPreview`)。入力欄は%(回転は度)。小さなキャンバス `#gp-o-prev` で、入力中の演出をレーンの目安と一緒にくり返し見せる。曲ファイルから読み込んだ演出(`beatsToSec`)の `keys` は、編集しても残す
+- 例: `montagem-neon.js`(イントロの文字、ドロップの輪、横切る星、落ちの月、両脇で回るひし形、前を流れる文字)
 
 ### ブラジルのファンク系の内蔵曲(1.97.0〜。1.97.1 で作り直し)
 - `montagem-neon`(BRAZILIAN PHONK・130)・`baile-pulse`(BAILE FUNK・135)・`montagem-turbo`(MONTAGEM・150)。montagem は「切り貼り」の意味で、本来は声のサンプルを切り貼りしてファンクのビートに乗せる曲。ここでは声のサンプルを使えない(シンセだけ・他の曲の声は権利の問題で使わない)ので、**声っぽい音色 `vox` のチョップを主役**にし、**歪んで音程がすべる `b808`** とタンボルゾン(16ステップでキック `X..x..X...x..X..`・手拍子 `....X..x...X..x.` が基本)だけで押す。メロディ楽器は入れない(neon・turbo の後半だけ、フォンクのカウベルを背景に重ねる)

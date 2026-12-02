@@ -13,11 +13,15 @@
 //   { beat: 112, type: 'shake', to: 0.6, beats: 1 },   // 画面が揺れる(強さ 0〜1。0で止まる)
 //   { beat: 64, type: 'flash', to: 0.8 },              // その拍で画面が白く光る(強さ 0〜1)。一瞬で消える
 //   { beat: 128, type: 'strobe', to: 0.7, beats: 0 },  // 点滅(強さ 0〜1。0で止まる)。拍ごとに光る。光るのは1秒に3回未満に抑える
+//   --- 演出(1.99.0〜) ---
+//   { beat: 32, type: 'obj', beats: 8, shape: 'star', ... } // 図形・文字・画像が出てきて動く。書き方は storyboard.js
 // ]
 // ノーツの位置は「スクロール量 S(t)」で決める。判定はこれまでどおり時刻で行う。
 
+import { buildStoryboard } from './storyboard.js';
+
 const ZERO = () => 0;
-export const NO_SCROLL = { S: (t) => t, coverAt: ZERO, hideAt: ZERO, swayAt: ZERO, shiftAt: ZERO, judgeAt: ZERO, flipAt: ZERO, spinAt: ZERO, shakeAt: ZERO, flashAt: ZERO, strobeAt: ZERO, stops: [], has: false, moves: false, intense: false };
+export const NO_SCROLL = { S: (t) => t, coverAt: ZERO, hideAt: ZERO, swayAt: ZERO, shiftAt: ZERO, judgeAt: ZERO, flipAt: ZERO, spinAt: ZERO, shakeAt: ZERO, flashAt: ZERO, strobeAt: ZERO, stops: [], has: false, moves: false, intense: false, sb: null };
 
 export function buildScroll(gimmicks, bpm) {
   if (!gimmicks?.length) return NO_SCROLL;
@@ -88,6 +92,7 @@ export function buildScroll(gimmicks, bpm) {
   const types = new Set(list.map((g) => g.type));
   return {
     S, coverAt: level('cover'), hideAt: level('hidden'), swayAt: level('sway'), stops, has: true,
+    sb: buildStoryboard(list, bpm), // 図形・画像の演出(storyboard.js)
     shiftAt: level('shift'), judgeAt: level('judge'), flipAt: level('flip'), spinAt: level('spin'), shakeAt: level('shake'), flashAt, strobeAt,
     moves: ['shift', 'judge', 'flip', 'spin', 'shake', 'flash', 'strobe'].some((k) => types.has(k)),
     intense: ['flip', 'spin', 'shake', 'flash', 'strobe'].some((k) => types.has(k)), // 光の点滅・画面の動きの注意を出すもの
@@ -102,6 +107,6 @@ export function dropNotesInStops(notes, stops) {
 
 export function gimmickLabel(gimmicks) {
   if (!gimmicks?.length) return '';
-  const names = { stop: '停止', speed: '変速', cover: '隠し', hidden: '消える', sway: '揺れる', shift: '移動', judge: '判定ライン移動', flip: '上下反転', spin: '回転', shake: '画面揺れ', flash: 'フラッシュ', strobe: '点滅' };
+  const names = { stop: '停止', speed: '変速', cover: '隠し', hidden: '消える', sway: '揺れる', shift: '移動', judge: '判定ライン移動', flip: '上下反転', spin: '回転', shake: '画面揺れ', flash: 'フラッシュ', strobe: '点滅', obj: '演出' };
   return [...new Set(gimmicks.map((g) => names[g.type]).filter(Boolean))].join('・');
 }

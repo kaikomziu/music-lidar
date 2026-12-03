@@ -500,7 +500,7 @@ function updateInfo() {
   $('ed-estlv').textContent = est ? `(目安 ${est})` : '';
   const cnt = { stop: 0, speed: 0, cover: 0, hidden: 0, sway: 0 };
   for (const g of ed.gimmicks) cnt[g.type] = (cnt[g.type] || 0) + 1;
-  const moving = ed.gimmicks.filter((g) => ['shift', 'judge', 'flip', 'spin', 'shake', 'flash', 'strobe'].includes(g.type)).length;
+  const moving = ed.gimmicks.filter((g) => ['shift', 'judge', 'flip', 'spin', 'yaw', 'pitch', 'zoom', 'shake', 'flash', 'strobe'].includes(g.type)).length;
   const objs = cnt.obj || 0;
   $('ed-info').innerHTML = `<div><b>${n.length}</b> ノーツ(ロング ${ln})</div>
     <div>ギミック: 停止 ${cnt.stop} / 変速 ${cnt.speed} / 隠し ${cnt.cover} / 消える ${cnt.hidden} / 揺れる ${cnt.sway} / 画面が動く ${moving} / 演出 ${objs}</div>
@@ -751,7 +751,7 @@ export function draw() {
   ed.gimmicks.forEach((gm) => {
     const y = yOf(L, gm.t);
     if (y < -40 || (y > L.H + 40 && yOf(L, gm.t + (gm.dur || 0)) > L.H)) return;
-    const col = { obj: '#5effb0', stop: '#c49bff', speed: '#ffd25e', hidden: '#ff7ce6', sway: '#9dff4f', shift: '#7dc4ff', judge: '#7dc4ff', flip: '#ff9d5e', spin: '#ff9d5e', shake: '#ff5e7d', flash: '#ffffff', strobe: '#ffffff' }[gm.type] || '#5ef2ff';
+    const col = { obj: '#5effb0', stop: '#c49bff', speed: '#ffd25e', hidden: '#ff7ce6', sway: '#9dff4f', shift: '#7dc4ff', judge: '#7dc4ff', flip: '#ff9d5e', spin: '#ff9d5e', yaw: '#ffb45e', pitch: '#ffb45e', zoom: '#ffb45e', shake: '#ff5e7d', flash: '#ffffff', strobe: '#ffffff' }[gm.type] || '#5ef2ff';
     if (gm.dur > 0) {
       const y2 = yOf(L, gm.t + gm.dur);
       g.fillStyle = col + '33';
@@ -845,6 +845,9 @@ function gimmickText(gm) {
   if (gm.type === 'judge') return gm.to ? `判定ライン ${Math.round(gm.to * 100)}%` : '判定ライン 戻す';
   if (gm.type === 'flip') return gm.to ? '上下反転' : '上下反転 戻す';
   if (gm.type === 'spin') return `回転 ${gm.to}°${bs ? ` (${bs}拍で)` : ''}`;
+  if (gm.type === 'yaw') return gm.to ? `カメラ ${gm.to > 0 ? '右' : '左'} ${Math.abs(gm.to)}°${bs ? ` (${bs}拍で)` : ''}` : 'カメラ 左右 戻す';
+  if (gm.type === 'pitch') return gm.to ? `カメラ ${gm.to > 0 ? '起こす' : '寝かす'} ${Math.abs(gm.to)}°${bs ? ` (${bs}拍で)` : ''}` : 'カメラ 上下 戻す';
+  if (gm.type === 'zoom') return gm.to !== 1 ? `ズーム ×${gm.to}${bs ? ` (${bs}拍で)` : ''}` : 'ズーム 戻す';
   if (gm.type === 'shake') return gm.to > 0 ? `画面揺れ ${gm.to}` : '画面揺れ 止める';
   if (gm.type === 'flash') return `フラッシュ ${gm.to}`;
   if (gm.type === 'strobe') return gm.to > 0 ? `点滅 ${gm.to}` : '点滅 止める';
@@ -981,7 +984,8 @@ function syncGimmickForm(keep) {
   $('gp-to-label').textContent = {
     speed: '速さの倍率(0.1〜4)', sway: '揺れ幅(レーン幅の倍率・0〜1.5。0で止まる)', hidden: '消える範囲(%・0で解除)',
     shift: 'ずらす量(レーン幅の倍率・-2〜2。0で真ん中)', judge: '判定ラインの高さ(画面の%・-40〜10。マイナスで上へ。0で元の位置)',
-    flip: '1 で逆さま、0 で元に戻る', spin: '角度(-1440〜1440。360 で1回転して元どおり)', shake: '揺れの強さ(0〜1。0で止まる)',
+    flip: '1 で逆さま、0 で元に戻る', spin: '角度(-1440〜1440。360 で1回転して元どおり)',
+    yaw: '角度(-60〜60。プラスで右、マイナスで左。0で戻る)', pitch: '角度(-45〜80。プラスで起き上がる、マイナスで寝る。0で戻る)', zoom: '倍率(0.5〜2。1で元どおり)', shake: '揺れの強さ(0〜1。0で止まる)',
     flash: '光る強さ(0〜1)', strobe: '点滅の強さ(0〜1。0で止まる)',
   }[type] || '隠す割合(%・0で解除)';
   if (keep !== true) {
@@ -994,6 +998,9 @@ function syncGimmickForm(keep) {
     if (type === 'judge') { $('gp-to').value = -20; $('gp-dur').value = 4; }
     if (type === 'flip') { $('gp-to').value = 1; $('gp-dur').value = 2; }
     if (type === 'spin') { $('gp-to').value = 360; $('gp-dur').value = 8; }
+    if (type === 'yaw') { $('gp-to').value = 25; $('gp-dur').value = 4; }
+    if (type === 'pitch') { $('gp-to').value = 35; $('gp-dur').value = 4; }
+    if (type === 'zoom') { $('gp-to').value = 1.3; $('gp-dur').value = 2; }
     if (type === 'shake') { $('gp-to').value = 0.5; $('gp-dur').value = 1; }
     if (type === 'flash') { $('gp-to').value = 0.8; $('gp-dur').value = 0; }
     if (type === 'strobe') { $('gp-to').value = 0.6; $('gp-dur').value = 0; }
@@ -1008,6 +1015,9 @@ function syncGimmickForm(keep) {
     judge: '判定ラインの高さが変わります。0 に戻すギミックも置いてください。',
     flip: '画面が上下にひっくり返ります(ノーツが下から上へ流れます)。',
     spin: '画面が回ります。値は次のギミックまで残るので、元に戻すときは 360 の倍数にします。',
+    yaw: 'カメラが左右を向き、レーンの奥が横へ曲がって見えます。0 に戻すギミックも置いてください。',
+    pitch: 'カメラが上下に傾き、レーンが起き上がったり寝たりします。0 に戻すギミックも置いてください。',
+    zoom: '判定ラインの真ん中を中心に、寄ったり引いたりします。1 に戻すギミックも置いてください。',
     shake: '画面がガタガタ揺れます。0 で止めます。設定で「揺れを減らす」にしている人には出ません。',
     flash: 'その瞬間、画面が白く光ります。設定で「点滅を減らす」にしている人には出ません。',
     strobe: '拍ごとに画面が光ります(1秒に3回まで)。0 で止めます。設定で「点滅を減らす」にしている人には出ません。',
@@ -1026,6 +1036,9 @@ function applyGimmick() {
   if (type === 'judge') to = Math.max(-0.4, Math.min(0.1, (to || 0) / 100));
   if (type === 'flip') to = to >= 0.5 ? 1 : 0;
   if (type === 'spin') to = Math.max(-1440, Math.min(1440, to || 0));
+  if (type === 'yaw') to = Math.max(-60, Math.min(60, to || 0));
+  if (type === 'pitch') to = Math.max(-45, Math.min(80, to || 0));
+  if (type === 'zoom') to = Math.max(0.5, Math.min(2, to || 1));
   if (type === 'shake' || type === 'flash' || type === 'strobe') to = Math.max(0, Math.min(1, to || 0));
   if (type === 'stop' && dur <= 0) { ui.toast('止まる長さを入れてください'); return; }
   let gm;

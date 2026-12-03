@@ -10,6 +10,9 @@
 //   { beat: 48, type: 'judge', to: -0.25, beats: 4 },  // 判定ラインの高さを変える(画面の高さの割合。マイナスで上へ。0で元の位置)
 //   { beat: 96, type: 'flip', to: 1, beats: 2 },       // 上下反転(1 で逆さま、0 で戻る。途中は潰れてからひっくり返る)
 //   { beat: 64, type: 'spin', to: 180, beats: 8 },     // 画面を回す(角度。360 で1回転して元どおり。値はつぎのギミックまで残る)
+//   { beat: 80, type: 'yaw', to: 30, beats: 4 },      // カメラを左右へ向ける(角度 -60〜60。レーンの奥が右(プラス)/左へ曲がって見える。0で戻る)
+//   { beat: 80, type: 'pitch', to: 40, beats: 4 },    // カメラを上下に傾ける(角度 -45〜80。プラスでレーンが起き上がる、マイナスで寝る。0で戻る)
+//   { beat: 80, type: 'zoom', to: 1.3, beats: 4 },    // 寄る・引く(倍率 0.5〜2。1で元どおり)。判定ラインの真ん中を中心に拡大する
 //   { beat: 112, type: 'shake', to: 0.6, beats: 1 },   // 画面が揺れる(強さ 0〜1。0で止まる)
 //   { beat: 64, type: 'flash', to: 0.8 },              // その拍で画面が白く光る(強さ 0〜1)。一瞬で消える
 //   { beat: 128, type: 'strobe', to: 0.7, beats: 0 },  // 点滅(強さ 0〜1。0で止まる)。拍ごとに光る。光るのは1秒に3回未満に抑える
@@ -21,7 +24,7 @@
 import { buildStoryboard } from './storyboard.js';
 
 const ZERO = () => 0;
-export const NO_SCROLL = { S: (t) => t, coverAt: ZERO, hideAt: ZERO, swayAt: ZERO, shiftAt: ZERO, judgeAt: ZERO, flipAt: ZERO, spinAt: ZERO, shakeAt: ZERO, flashAt: ZERO, strobeAt: ZERO, stops: [], has: false, moves: false, intense: false, sb: null };
+export const NO_SCROLL = { S: (t) => t, coverAt: ZERO, hideAt: ZERO, swayAt: ZERO, shiftAt: ZERO, judgeAt: ZERO, flipAt: ZERO, spinAt: ZERO, yawAt: ZERO, pitchAt: ZERO, zoomAt: () => 1, shakeAt: ZERO, flashAt: ZERO, strobeAt: ZERO, stops: [], has: false, moves: false, intense: false, sb: null };
 
 export function buildScroll(gimmicks, bpm) {
   if (!gimmicks?.length) return NO_SCROLL;
@@ -60,8 +63,9 @@ export function buildScroll(gimmicks, bpm) {
   };
 
   // 隠し・消える・揺れるは「値がなめらかに to へ変わる」同じ形なので、まとめて作る
-  const level = (type) => {
-    const arr = list.filter((g) => g.type === type).map((g) => ({ t: g.t ?? g.beat * spb, to: g.to, dur: Math.max(0.001, g.dur ?? (g.beats || 0) * spb) }));
+  // base: 元の値(「寄る・引く」は 1)。base からの差で動かす
+  const level = (type, base = 0) => {
+    const arr = list.filter((g) => g.type === type).map((g) => ({ t: g.t ?? g.beat * spb, to: g.to - base, dur: Math.max(0.001, g.dur ?? (g.beats || 0) * spb) }));
     return (t) => {
       let v = 0;
       for (const c of arr) {
@@ -94,8 +98,9 @@ export function buildScroll(gimmicks, bpm) {
     S, coverAt: level('cover'), hideAt: level('hidden'), swayAt: level('sway'), stops, has: true,
     sb: buildStoryboard(list, bpm), // 図形・画像の演出(storyboard.js)
     shiftAt: level('shift'), judgeAt: level('judge'), flipAt: level('flip'), spinAt: level('spin'), shakeAt: level('shake'), flashAt, strobeAt,
-    moves: ['shift', 'judge', 'flip', 'spin', 'shake', 'flash', 'strobe'].some((k) => types.has(k)),
-    intense: ['flip', 'spin', 'shake', 'flash', 'strobe'].some((k) => types.has(k)), // 光の点滅・画面の動きの注意を出すもの
+    yawAt: level('yaw'), pitchAt: level('pitch'), zoomAt: ((z) => (t) => 1 + z(t))(level('zoom', 1)), // カメラ(1.100.0〜)
+    moves: ['shift', 'judge', 'flip', 'spin', 'yaw', 'pitch', 'zoom', 'shake', 'flash', 'strobe'].some((k) => types.has(k)),
+    intense: ['flip', 'spin', 'yaw', 'pitch', 'zoom', 'shake', 'flash', 'strobe'].some((k) => types.has(k)), // 光の点滅・画面の動きの注意を出すもの
   };
 }
 
@@ -107,6 +112,6 @@ export function dropNotesInStops(notes, stops) {
 
 export function gimmickLabel(gimmicks) {
   if (!gimmicks?.length) return '';
-  const names = { stop: '停止', speed: '変速', cover: '隠し', hidden: '消える', sway: '揺れる', shift: '移動', judge: '判定ライン移動', flip: '上下反転', spin: '回転', shake: '画面揺れ', flash: 'フラッシュ', strobe: '点滅', obj: '演出' };
+  const names = { stop: '停止', speed: '変速', cover: '隠し', hidden: '消える', sway: '揺れる', shift: '移動', judge: '判定ライン移動', flip: '上下反転', spin: '回転', yaw: 'カメラ左右', pitch: 'カメラ上下', zoom: 'ズーム', shake: '画面揺れ', flash: 'フラッシュ', strobe: '点滅', obj: '演出' };
   return [...new Set(gimmicks.map((g) => names[g.type]).filter(Boolean))].join('・');
 }

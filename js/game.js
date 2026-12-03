@@ -503,7 +503,20 @@ export class Game {
     return { W, H, dpr, J, laneW, hz, cx: W / 2 + (this.swayX || 0) * laneW }; // swayX: 「揺れる」ギミックの横ずれ(render で更新)
   }
 
-  proj(G, u, z) { return [G.cx + (u * G.laneW * Z_J) / z, G.hz + ((G.J - G.hz) * Z_J) / z]; }
+  proj(G, u, z) {
+    const c = this.cam;
+    if (!c) return [G.cx + (u * G.laneW * Z_J) / z, G.hz + ((G.J - G.hz) * Z_J) / z];
+    // カメラのギミック(左右・上下・ズーム)。レーンを3Dの床として、判定ラインの真ん中を軸に動かす。
+    // 床の奥行き z を画面の縦と同じ単位にする(k = H / Z_J)。何も動かしていなければ上の式と同じ位置になる
+    // 左右は「奥へ行くほど横へずれる」形(同じ奥行きの点は同じ高さのまま。ノーツや線の描き方をそのまま使える)
+    const k = G.H / Z_J, h = G.J - G.hz;
+    const dz = (z - Z_J) * k;
+    const X = u * G.laneW + dz * c.ty;
+    const zz = Math.max(Z_J * k * 0.15, Z_J * k + dz * c.cp);
+    const y = -h + dz * c.sp; // 床の高さ(判定ラインの真ん中が軸)
+    const sx = G.cx + (G.H * X) / zz, sy = G.hz - (G.H * y) / zz;
+    return [G.cx + (sx - G.cx) * c.zoom, G.J + (sy - G.J) * c.zoom];
+  }
 
   quad(G, u0, u1, z0, z1) {
     const g = this.g;
@@ -590,7 +603,13 @@ export class Game {
     const sc = this.scroll, calm = !!this.settings.calm;
     const flip = sc.flipAt(t), spin = sc.spinAt(t), shake = calm ? 0 : sc.shakeAt(t);
     const moving = sc.moves && (flip > 0.001 || Math.abs(spin) > 0.01 || shake > 0.001);
-    this.view = { spin, flip };
+    // カメラ(左右・上下・ズーム)。proj が this.cam を使う。動いていなければ null(今までどおりの式)
+    const yaw = sc.yawAt(t), pitch = sc.pitchAt(t), zoom = sc.zoomAt(t);
+    if (Math.abs(yaw) > 0.01 || Math.abs(pitch) > 0.01 || Math.abs(zoom - 1) > 0.001) {
+      const pr = (Math.max(-45, Math.min(80, pitch)) * Math.PI) / 180;
+      this.cam = { ty: Math.tan((Math.max(-60, Math.min(60, yaw)) * Math.PI) / 180), sp: Math.sin(pr), cp: Math.cos(pr), zoom: Math.max(0.5, Math.min(2, zoom)) };
+    } else this.cam = null;
+    this.view = { spin, flip, zoom: this.cam?.zoom || 1 };
     if (moving) {
       g.save();
       g.translate(W / 2, H / 2);
@@ -1173,7 +1192,7 @@ export class Game {
       const yy = G.H / 2 + (-dx * Math.sin(a) + dy * Math.cos(a)) / (Math.abs(fc) > 0.05 ? fc : 1);
       k = Math.max(Z_J / Z_FAR, Math.min(1, (yy - G.hz) / (G.J - G.hz)));
     }
-    const l = Math.floor((x - G.cx) / (G.laneW * k) + 2);
+    const l = Math.floor((x - G.cx) / (G.laneW * k * (this.view?.zoom || 1)) + 2); // ズーム中は判定ラインのレーン幅も変わる
     return Math.max(0, Math.min(3, l));
   }
 
@@ -1182,7 +1201,7 @@ export class Game {
   lanesAt(x, y = null, edge = 0) {
     const l = this.laneAt(x, y);
     if (!edge || this.view?.spin) return [l]; // 回転中は位置の計算が複雑なので1レーンだけ
-    const G = this.geom(), p = (x - G.cx) / G.laneW + 2, f = p - Math.floor(p);
+    const G = this.geom(), p = (x - G.cx) / (G.laneW * (this.view?.zoom || 1)) + 2, f = p - Math.floor(p);
     if (p < 0 || p > 4) return [l];
     if (f < edge && l >= 1) return [l - 1, l];
     if (f > 1 - edge && l <= 2) return [l, l + 1];

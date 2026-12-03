@@ -130,6 +130,7 @@ import velocityZero from './velocity-zero.js';
 import terminalVelocity from './terminal-velocity.js';
 import sakuraBlizzard from './sakura-blizzard.js';
 import infinityBreaker from './infinity-breaker.js';
+import polygonFracture from './polygon-fracture.js';
 import snowGlobe from './snow-globe.js';
 import sunflowerRoad from './sunflower-road.js';
 import bubbleBath from './bubble-bath.js';
@@ -196,5 +197,5 @@ export default [
   // 鬼畜・ギミック
   sugarRush, hyperpopGlitch, chipDungeon, circuitBreaker, mirageShift, freezeFrame, fractalStorm, kickMachinegun, velocityZero,
   terminalVelocity, metalcoreFury, timeTwister, clockworkChaos, hyperScanBreaker, gabberStorm, finalProtocol, abyssGate, bulletHell404,
-  thunderRequiem, jackhammerJazz, sakuraBlizzard, breakcoreCollapse, overclockOmega, ultraSpiral, vertigoScan, driftLane, gravityFlip, spinCycle, strobeStorm, quantumLeap, lightspeedFlash, eventHorizon, omegaRequiem, neutronOverdrive, infinityBreaker,
+  thunderRequiem, jackhammerJazz, sakuraBlizzard, breakcoreCollapse, overclockOmega, ultraSpiral, vertigoScan, driftLane, gravityFlip, spinCycle, strobeStorm, quantumLeap, lightspeedFlash, eventHorizon, omegaRequiem, neutronOverdrive, infinityBreaker, polygonFracture,
 ];

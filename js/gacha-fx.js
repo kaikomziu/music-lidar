@@ -40,7 +40,8 @@ const rot3 = ([x, y, z], ax, ay, az = 0) => {
 
 // box: 結果の画面、best: いちばん高いレア、dur: 解析中の長さ(ミリ秒)、onShake(強さ): 画面を揺らす
 // onColor(レア): 昇格で色が変わったとき(meta.js が輪の色と文字を変える)
-export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onColor = () => {} } = {}) {
+// onLand(): クリスタルが着地した(効果音用)
+export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onColor = () => {}, onLand = () => {} } = {}) {
   const cv = document.createElement('canvas');
   cv.className = 'gr-fx';
   cv.setAttribute('aria-hidden', 'true');
@@ -223,7 +224,7 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
       g.save(); g.shadowColor = col; g.shadowBlur = 16; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.3;
       for (const [a, b] of CR.e) { if ((P[a][2] + P[b][2]) / 2 > 0.2) continue; g.beginPath(); g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); g.stroke(); }
       g.restore();
-      if (drop === 1 && !landed) { landed = true; shock(cx, cy, col, 0.6); onShake(1); burst(cx, cy + R, 2, 18); }
+      if (drop === 1 && !landed) { landed = true; onLand(); shock(cx, cy, col, 0.6); onShake(1); burst(cx, cy + R, 2, 18); }
     }
 
     // 3Dの破片

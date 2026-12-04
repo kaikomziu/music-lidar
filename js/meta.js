@@ -1,5 +1,6 @@
 // クエスト・ガチャ・編成・アカウント画面
 import { createGachaFx } from './gacha-fx.js';
+import { createGachaSfx } from './gacha-sfx.js';
 import * as acc from './account.js';
 import { tweenNumber } from './motion.js';
 import { PREVIEW } from './event.js';
@@ -304,6 +305,7 @@ let gachaRevealTimers = [];
 let gachaRevealQueue = [];
 let gachaRevealResults = [];
 let gachaFx = null; // 背景の演出(gacha-fx.js)
+let gachaSfx = null, gachaSfxRevealed = false; // 効果音(gacha-sfx.js)。割れる音を1回だけ鳴らす
 
 function clearGachaRevealTimers() {
   gachaRevealTimers.forEach((timer) => clearTimeout(timer));
@@ -373,6 +375,7 @@ function showGachaResult(res) {
   </div>`;
   box.querySelector('.gr-scan-skip')?.focus({ preventScroll: true });
   gachaFx?.destroy(); gachaFx = null;
+  gachaSfx?.destroy(); gachaSfx = createGachaSfx(); gachaSfxRevealed = false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     completeGachaReveal(box);
     return;
@@ -389,10 +392,12 @@ function showGachaResult(res) {
   setLook(best >= 2 ? 2 : 1);
   gachaFx = createGachaFx(box, best, {
     dur: scanDur,
-    onColor: setLook,
+    onColor: (r) => { setLook(r); gachaSfx?.upgrade(r); },
+    onLand: () => gachaSfx?.land(),
     onShake: (n) => { box.classList.remove('gr-shake1', 'gr-shake2', 'gr-shake3'); void box.offsetWidth; box.classList.add('gr-shake' + Math.min(3, n)); },
   });
   box.classList.add('fx3d');
+  gachaSfx?.start(scanDur);
   scheduleGachaReveal(() => startGachaReveal(box), gachaFx ? scanDur : best >= 4 ? 2200 : best >= 3 ? 1700 : 1250);
 }
 
@@ -401,6 +406,7 @@ function startGachaReveal(box) {
   box.classList.remove('scanning');
   box.classList.remove('best1', 'best2', 'best3'); box.classList.add('best' + Math.max(...gachaRevealResults.map((r) => r.rarity)));
   gachaFx?.reveal();
+  if (!gachaSfxRevealed) { gachaSfxRevealed = true; gachaSfx?.reveal(Math.max(...gachaRevealResults.map((r) => r.rarity))); }
   box.querySelector('.gr-inner .btn-gacha-skip')?.focus({ preventScroll: true });
   revealNextGachaCard(box);
 }
@@ -416,6 +422,7 @@ function revealNextGachaCard(box) {
   box.querySelector('.gr-count').textContent = `${shown} / ${gachaRevealResults.length}`;
   box.querySelector('.gr-status').textContent = `発見 ${shown} / ${gachaRevealResults.length}：${card.dataset.name}、★${card.dataset.rarity}`;
   const rarity = Number(card.dataset.rarity) || 1;
+  gachaSfx?.card(rarity);
   if (gachaFx) { const rc = card.getBoundingClientRect(); gachaFx.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, rarity); }
   // たくさん引いたときは、低いレアをどんどん速く出す(100連でも長くなりすぎないように)。出たカードが見えるように画面を送る
   const n = gachaRevealResults.length, quick = n > 10 ? Math.max(0.12, 10 / n) : 1;
@@ -428,6 +435,7 @@ function completeGachaReveal(box) {
   box.classList.remove('scanning');
   box.classList.remove('best1', 'best2', 'best3', 'best4'); box.classList.add('best' + Math.max(...gachaRevealResults.map((r) => r.rarity)));
   gachaFx?.reveal();
+  if (!gachaSfxRevealed) { gachaSfxRevealed = true; gachaSfx?.reveal(Math.max(...gachaRevealResults.map((r) => r.rarity))); } else gachaSfx?.done();
   box.classList.add('complete');
   box.querySelectorAll('.gr-card').forEach((card) => { card.hidden = false; card.classList.add('revealed'); });
   box.querySelectorAll('.btn-gacha-skip').forEach((button) => { button.hidden = true; });
@@ -446,6 +454,7 @@ function skipGachaReveal() {
 function closeGachaResult() {
   clearGachaRevealTimers();
   gachaFx?.destroy(); gachaFx = null;
+  gachaSfx?.destroy(); gachaSfx = null;
   const box = $('gacha-result');
   box.className = 'gacha-result';
   box.removeAttribute('role');

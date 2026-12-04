@@ -50,6 +50,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 export const bgmOut = () => (getCtx(), bgmGain);
+export const seOut = () => (getCtx(), seGain); // 効果音の出口(ガチャの音など。設定の効果音の音量がかかる)
 // 録画用: 曲とタップ音をまとめた MediaStream(stop で外す)
 export function recordTap() {
   getCtx();

@@ -100,7 +100,7 @@ function fileSongEntry(def) {
   return {
     id: def.id, urlId: def.urlId, title: def.title, artist: def.artist, genre: def.genre, bpm: def.bpm, offset: def.offset || 0, color: def.color,
     event: def.event || null, levels: def.levels, charts, stats, local: false, duration: def.duration, scroll, gimmick: gimmickLabel(def.gimmicks), gimmicks: def.gimmicks || [],
-    previewAt: def.previewAt ?? def.duration * 0.3, credit: def.credit, creditUrl: def.creditUrl, onsets, lyrics: def.lyrics || null,
+    previewAt: def.previewAt ?? def.duration * 0.3, credit: def.credit, creditUrl: def.creditUrl, onsets, lyrics: def.lyrics || null, lyricStyle: def.lyricStyle || null, nameTag: def.nameTag || null,
     photosensitive: !!def.photosensitive,
     jacket: def.jacket || null, // ジャケット画像(なければ自動で描く)
     // MV用の情報(区間は譜面の密度から)
@@ -1189,6 +1189,8 @@ async function startGameInner(entry, d, custom, live, extra) {
     label,
     captions: custom?.captions || extra?.captions || null,
     lyrics: lyrics ? lyrics.map((x) => x.slice()) : null,
+    lyricStyle: entry.lyricStyle || null, // 歌詞の見せ方('genkou' = レーンの左に原稿用紙の吹き出し。1.102.0〜)
+    nameTag: entry.nameTag ? { cls: entry.nameTag, name: acc.getState()?.name || load('name', '') || 'ゲスト' } : null, // レーンの右の名札(クラスと、名前 = プレイヤー名)
     life: custom?.life || null,
     rivals: live ? () => live.rivals() : null,
     mv: entry.local || custom?.kind === 'tutorial' ? null : createMV(entry.id, entry.bpm, entry.offset || 0, {}, entry.mvAuto?.()),

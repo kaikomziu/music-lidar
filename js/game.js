@@ -137,14 +137,33 @@ export class PointCloud {
 }
 
 // ---------------------------------------------------------------------------
+// 原稿用紙の字幕・名札の手書き風フォント(Zen Kurenaido。Google Fonts)。使う曲を遊ぶときだけ読み込む。
+// 読み込みが終わるまではふつうのフォントで描く(キャンバスは自分ではフォントを読み込まないので、使う字を指定して先に読む)
+const isBgLine = (s) => /^背景[:：]/.test(String(s));
+export const HAND_FONT = '"Zen Kurenaido", "Noto Sans JP", sans-serif';
+function loadHandFont(text) {
+  try {
+    if (!document.getElementById('hand-font')) {
+      const l = document.createElement('link');
+      l.id = 'hand-font'; l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=Zen+Kurenaido&display=swap';
+      l.onload = () => document.fonts.load('400 40px "Zen Kurenaido"', text || 'あ').catch(() => {});
+      document.head.appendChild(l);
+    } else document.fonts.load('400 40px "Zen Kurenaido"', text || 'あ').catch(() => {});
+  } catch { /* フォントが読めなくても、ふつうのフォントで出す */ }
+}
+
 export class Game {
-  constructor(canvas, { buffer, notes, settings, bpm, title, diff, color, cloud, onEnd, team, scroll, offset, jacket, label, rivals, captions, life, mv, opts, ghost, lyrics, practice, replay }) {
+  constructor(canvas, { buffer, notes, settings, bpm, title, diff, color, cloud, onEnd, team, scroll, offset, jacket, label, rivals, captions, life, mv, opts, ghost, lyrics, lyricStyle, nameTag, practice, replay }) {
     // 段位道場の体力 { start, miss, good, great, perfect }(%)
     this.lifeOpt = life || null;
     this.life = life ? life.start : 100;
     this.failed = false;
     this.captions = captions || null; // チュートリアル: [{ t, until, text, sub }]
     this.lyrics = lyrics?.length ? lyrics : null; // 歌詞: [[歌い始めの秒, 歌い終わりの秒, 行], ...]
+    this.nameTag = nameTag || null; // { cls: '5年3組', name: プレイヤー名 }: レーンの右に名札(drawNameTag)
+    this.lyricStyle = lyricStyle || null;
+    if (this.lyricStyle === 'genkou' || this.nameTag) loadHandFont([...(this.lyrics || []).map((x) => x[2]), this.nameTag?.cls, this.nameTag?.name, 'クラス名前'].join('')); // 'genkou': レーンの左に原稿用紙の吹き出しで縦書き(drawGenkou)
     // 練習モード: { from, to, rate, media?(音の高さを保って遅くする <audio>), segStart(media の0秒が曲の何秒か) }
     this.practice = practice || null;
     // リプレイ: [[判定の時刻, レーン, 1押す/0離す], ...] を流し直す(このときはキー入力を受け付けない)。ふつうのプレイは inputs に記録する
@@ -581,6 +600,9 @@ export class Game {
     const bg = g.createLinearGradient(0, 0, 0, H);
     bg.addColorStop(0, '#02030a'); bg.addColorStop(1, '#070a1c');
     g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // 字幕の「背景:#色」の行で、背景を1色にする(原稿用紙の字幕の曲だけ。次の「背景:」の行まで。色を書かなければ元に戻る)
+    const bgc = this.lyricStyle === 'genkou' ? this.lyricBgAt(t) : null;
+    if (bgc) { g.fillStyle = bgc; g.fillRect(0, 0, W, H); }
     // 配信者モードのグリーンバック: 背景を緑一色にする(配信ソフトのクロマキーで抜ける)。MVと点群は描かない
     const green = this.settings.stream === 'green';
     if (green) { g.fillStyle = '#00ff00'; g.fillRect(0, 0, W, H); }
@@ -1049,8 +1071,9 @@ export class Game {
       }
       g.restore();
     }
+    if (this.nameTag) this.drawNameTag(g, W, H);
     if (this.captions && this.captions.some((x) => t >= x.t && t < x.until)) this.drawCaption(g, W, H, t, small);
-    else if (this.lyrics) this.drawLyrics(g, W, H, t, small);
+    else if (this.lyrics) { if (!(this.lyricStyle === 'genkou' && this.drawGenkou(g, W, H, t))) this.drawLyrics(g, W, H, t, small); }
     // 最後のノーツの後: FULL COMBO / ALL PERFECT
     if (this.fx.finishAt && status) {
       const k = Math.min(1, (perfNow - this.fx.finishAt) / 450);
@@ -1070,14 +1093,449 @@ export class Game {
     }
   }
 
+  // レーンの右に名札(上: クラス、下: 名前。右の細い列に「クラス」「名前」)。曲ファイルの nameTag: '5年3組'(名前はプレイヤー名)。1.102.0〜
+  // クラスは数字を大きく、ほかの字(年・組)を小さく縦に並べる。右にすき間がない画面(縦のスマホなど)では出さない
+  drawNameTag(g, W, H) {
+    const G = this.geom();
+    const top = H * 0.17;
+    const laneRight = (y) => G.cx + 2 * G.laneW * Math.max(0, (y - G.hz) / (G.J - G.hz));
+    let bh = H * 0.5, bw = bh / 3.3;
+    const room = W - laneRight(top + bh) - 16 - 12;
+    if (bw > room) { bw = room; bh = bw * 3.3; }
+    if (bw < 44) return;
+    const x0 = laneRight(top + bh) + 16 + Math.min(16, (room - bw) * 0.3), y0 = top;
+    const lw = bw * 0.27, mw = bw - lw, h1 = bh * 0.4;
+    g.save();
+    g.translate(x0, y0);
+    g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 10; g.shadowOffsetX = 3; g.shadowOffsetY = 3;
+    g.fillStyle = '#eef8f6'; g.fillRect(0, 0, bw, bh);
+    g.shadowColor = 'transparent';
+    g.strokeStyle = '#6f93ad'; g.lineWidth = Math.max(1, bw * 0.015);
+    g.beginPath(); g.moveTo(mw, 0); g.lineTo(mw, bh); g.moveTo(0, h1); g.lineTo(bw, h1); g.stroke();
+    g.strokeStyle = '#4a4a4f'; g.lineWidth = Math.max(2, bw * 0.035); g.strokeRect(0, 0, bw, bh);
+    g.fillStyle = '#16161a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const font = (px, hand) => (hand ? `400 ${Math.max(6, px)}px ${HAND_FONT}` : `500 ${Math.max(6, px)}px "Noto Sans JP", sans-serif`);
+    // 縦に並べる(大きさは字ごと。全体が高さに入るように縮める。hand: 手書き風のフォント)
+    const column = (chars, sizes, cx, y1, y2, hand = false) => {
+      const gap = 0.12;
+      let total = sizes.reduce((a, s) => a + s * (1 + gap), 0), k = Math.min(1, (y2 - y1) * 0.9 / total);
+      let y = (y1 + y2) / 2 - (total * k) / 2;
+      chars.forEach((ch, i) => {
+        const px = sizes[i] * k;
+        g.font = font(px, hand);
+        y += (px * (1 + gap)) / 2;
+        g.save(); g.translate(cx, y);
+        if ('ー―‐-〜～…（）()「」'.includes(ch)) g.rotate(Math.PI / 2);
+        g.fillText(ch, 0, 0); g.restore();
+        y += (px * (1 + gap)) / 2;
+      });
+    };
+    // 右の列の見出し
+    const lab = lw * 0.55;
+    column([...'クラス'], [lab, lab, lab], mw + lw / 2, 0, h1);
+    column([...'名前'], [lab, lab], mw + lw / 2, h1, bh);
+    // クラス(数字は大きく)
+    const cls = [...String(this.nameTag.cls || '')];
+    column(cls, cls.map((ch) => (/[0-9０-９A-Za-z]/.test(ch) ? mw * 0.62 : mw * 0.24)), mw / 2, 0, h1, true);
+    // 名前(プレイヤー名)
+    const nm = [...String(this.nameTag.name || '').slice(0, 16)];
+    column(nm, nm.map(() => mw * 0.62), mw / 2, h1, bh, true);
+    g.restore();
+  }
+
+  // 頭に「楕@横,縦,幅,高さ:」と書いた行: 楕円の吹き出し(クリーム色・黒いふち・左下に影)。数字は画面に対する%(横・縦は真ん中の位置)。
+  // 縦長なら縦書き(「/」で列。右の列から左へ。「　」で1マスあける)、横長なら横書き(「/」で改行)。「,白」を足すと白地に罫線・黒い影。半透明
+  drawOval(g, W, H, xp, yp, wp, hp, white, text) {
+    const cx = (W * xp) / 100, cy = (H * yp) / 100, w = Math.max(20, (W * wp) / 100), h = Math.max(20, (H * hp) / 100);
+    const rx = w / 2, ry = h / 2;
+    const path = () => { // 手描きっぽく少しゆがんだ楕円
+      g.beginPath();
+      for (let k = 0; k <= 48; k++) {
+        const a = (k / 48) * Math.PI * 2, q = 1 + 0.02 * Math.sin(a * 3 + 1) + 0.012 * Math.sin(a * 7 + 2);
+        const x = cx + Math.cos(a) * rx * q, y = cy + Math.sin(a) * ry * q;
+        if (k) g.lineTo(x, y); else g.moveTo(x, y);
+      }
+      g.closePath();
+    };
+    g.save();
+    g.globalAlpha = 0.9;
+    // 影
+    g.save();
+    g.translate(white ? -w * 0.16 : -w * 0.025, white ? h * 0.035 : h * 0.045);
+    path(); g.fillStyle = white ? '#000' : 'rgba(0,0,0,0.3)'; g.fill();
+    g.restore();
+    path(); g.fillStyle = white ? '#f7f6f2' : '#efe6cf'; g.fill();
+    if (white) { // ノートの罫線
+      g.save(); path(); g.clip();
+      g.strokeStyle = '#c4b3ad'; g.lineWidth = Math.max(1, h * 0.004);
+      const step = Math.max(10, h * 0.12);
+      for (let y = cy - ry + step * 0.8; y < cy + ry; y += step) { g.beginPath(); g.moveTo(cx - rx, y); g.lineTo(cx + rx, y); g.stroke(); }
+      g.restore();
+    }
+    path(); g.strokeStyle = '#111'; g.lineWidth = Math.max(3, Math.min(w, h) * 0.035); g.lineJoin = 'round'; g.stroke();
+    g.fillStyle = '#16161a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const parts = text.split(/[\/／]/).map((x) => [...x.replace(/ /g, '　')]);
+    const n = parts.length, m = Math.max(1, ...parts.map((x) => x.length));
+    if (h > w) { // 縦書き
+      const cell = Math.min((w * 0.5) / n, (h * 0.74) / m, H * 0.055);
+      g.font = `400 ${cell * 0.92}px ${HAND_FONT}`;
+      const ROT = 'ー―‐-〜～…（）()「」『』【】＝=→←', SMALL = 'ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ';
+      const top = cy - (m * cell) / 2;
+      parts.forEach((col, c) => {
+        const x = cx + ((n - 1) / 2 - c) * cell * 1.15;
+        col.forEach((ch, k) => {
+          if (ch === '　') return;
+          g.save(); g.translate(x, top + (k + 0.5) * cell);
+          if ('、。，．,.'.includes(ch)) g.translate(cell * 0.3, -cell * 0.3);
+          else if (SMALL.includes(ch)) g.translate(cell * 0.1, -cell * 0.1);
+          if (ROT.includes(ch)) g.rotate(Math.PI / 2);
+          g.fillText(ch, 0, 0); g.restore();
+        });
+      });
+    } else { // 横書き
+      const px = Math.min((w * 0.72) / m, (h * 0.6) / n, H * 0.055);
+      g.font = `400 ${px}px ${HAND_FONT}`;
+      parts.forEach((ln, k) => g.fillText(ln.join(''), cx, cy + (k - (n - 1) / 2) * px * 1.25));
+    }
+    g.restore();
+    return true;
+  }
+
+  // 頭に「字@左,縦,字の高さ:」と書いた行: 好きな所に大きな手書きの字(数字は画面に対する%。左 = 字の左の端、縦 = 1行目の真ん中、字の高さ = 画面の高さに対して)。
+  // 「/」で改行、行頭の「　」で字下げ。原曲は白い画面に黒い字だが、ゲームの背景は暗いので白い字に暗いふち。1文字ずつ少しゆらす・少し透ける。画面の幅に入らなければ縮める
+  // 4つ目の数字(なくてもよい)は行の間(字の高さの何倍か。ふつうは 1.6)
+  drawFreeText(g, W, H, xp, yp, sp, text, gap = 1.6) {
+    const lines = text.split(/[\/／]/).map((x) => [...x]); // 半角スペースは字の6割、全角スペースは1字分あける
+    const maxLen = Math.max(1, ...lines.map((x) => x.length));
+    const x0 = (W * xp) / 100;
+    const px = Math.max(10, Math.min((H * sp) / 100, (W * 0.97 - x0) / (maxLen * 1.02)));
+    g.save();
+    g.globalAlpha = 0.88;
+    g.font = `400 ${px}px ${HAND_FONT}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    let n = 0;
+    lines.forEach((ln, k) => {
+      const y = (H * yp) / 100 + k * px * gap;
+      let x = x0;
+      for (const ch of ln) {
+        const cw = ch === '　' ? px : ch === ' ' ? px * 0.6 : g.measureText(ch).width;
+        if (ch !== '　' && ch !== ' ') {
+          const j1 = Math.sin(n * 12.9898 + 0.7), j2 = Math.sin(n * 78.233 + 2.2), j3 = Math.sin(n * 39.425 + 5.1);
+          g.save();
+          g.translate(x + cw / 2, y + j2 * px * 0.07);
+          g.rotate(j1 * 0.1);
+          g.scale(1 + j3 * 0.06, 1 - j3 * 0.04);
+          g.strokeStyle = 'rgba(0,0,0,0.7)'; g.lineWidth = Math.max(3, px * 0.12); g.strokeText(ch, 0, 0);
+          g.fillStyle = '#f5f6f2'; g.fillText(ch, 0, 0);
+          g.restore();
+          n++;
+        }
+        x += cw * 1.02;
+      }
+    });
+    g.restore();
+    return true;
+  }
+
+  // 頭に「ぐ:」と書いた行: ぐにゃぐにゃの横長の吹き出し(左が高く右が低い・下にくねったしっぽ・左下に黒い影)。画面の右上・少し透ける。
+  // 字は横書きで、空白(「　」か半角)で区切った言葉ごとに少しずつ右下へ下げる。1文字ずつ傾き・高さ・大きさを少し変えて、手描きのぐにゃぐにゃにする(原曲の MV のとおり)
+  drawWobble(g, W, H, text) {
+    const w = Math.min(720, W - 16, Math.max(W * 0.62, Math.min(W * 0.95, 360))), h = w * 0.456; // スマホは画面に対して大きめ
+    const x0 = W - w - Math.max(8, W * 0.03), y0 = H * 0.07; // 画面の右上
+    // 形(原曲の画面をなぞった点。0〜1 の割合)
+    const P = [[0.03, 0.24], [0.045, 0.155], [0.11, 0.12], [0.22, 0.075], [0.36, 0.036], [0.46, 0.05], [0.52, 0.13], [0.565, 0.195],
+      [0.67, 0.19], [0.82, 0.23], [0.915, 0.295], [0.933, 0.41], [0.915, 0.56], [0.855, 0.595], [0.67, 0.555], [0.52, 0.52], [0.405, 0.53],
+      [0.384, 0.575], [0.4, 0.655], [0.435, 0.735], [0.468, 0.795], [0.486, 0.845], [0.466, 0.885], [0.48, 0.93], [0.474, 0.962],
+      [0.446, 0.968], [0.45, 0.925], [0.436, 0.885], [0.452, 0.84], [0.414, 0.78], [0.37, 0.69], [0.34, 0.585], [0.328, 0.47],
+      [0.223, 0.425], [0.11, 0.448], [0.045, 0.39]];
+    const path = (dx = 0, dy = 0) => {
+      g.beginPath();
+      const pt = (k) => [x0 + dx + P[(k + P.length) % P.length][0] * w, y0 + dy + P[(k + P.length) % P.length][1] * h];
+      // 点のあいだを丸くつなぐ(中点を通る2次曲線)
+      const m0 = pt(0), m1 = pt(1);
+      g.moveTo((m0[0] + m1[0]) / 2, (m0[1] + m1[1]) / 2);
+      for (let k = 1; k <= P.length; k++) { const a = pt(k), b = pt(k + 1); g.quadraticCurveTo(a[0], a[1], (a[0] + b[0]) / 2, (a[1] + b[1]) / 2); }
+      g.closePath();
+    };
+    g.save();
+    g.globalAlpha = 0.94;
+    path(-w * 0.014, h * 0.025); g.fillStyle = '#000'; g.fill();
+    path(); g.fillStyle = '#fbfbfb'; g.fill();
+    g.strokeStyle = '#000'; g.lineWidth = Math.max(2.5, w * 0.007); g.lineJoin = 'round'; g.stroke();
+    // 字
+    const words = text.split(/[　 ]+/).filter(Boolean);
+    const chars = words.reduce((a, x) => a + [...x].length, 0) + (words.length - 1) * 0.6;
+    const px = Math.min(h * 0.12, (w * 0.62) / Math.max(1, chars));
+    g.font = `400 ${px}px ${HAND_FONT}`;
+    g.fillStyle = '#111'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    let x = x0 + w * 0.245, y = y0 + h * 0.25;
+    let n = 0;
+    for (const wd of words) {
+      for (const ch of wd) {
+        // 字ごとに決まったゆらぎ(毎フレーム変わらないように、何文字目かから決める)
+        const j1 = Math.sin(n * 12.9898 + 1.3), j2 = Math.sin(n * 78.233 + 4.1), j3 = Math.sin(n * 39.425 + 2.7);
+        const cw = g.measureText(ch).width;
+        g.save();
+        g.translate(x + cw / 2, y + j2 * px * 0.16 + Math.sin(n * 0.9) * px * 0.08);
+        g.rotate(j1 * 0.24);
+        g.scale(1 + j3 * 0.16, 1 - j3 * 0.1);
+        g.fillText(ch, -cw / 2, 0);
+        g.restore();
+        x += cw * (0.96 + j2 * 0.06);
+        n++;
+      }
+      x += px * 0.6;
+      y += h * 0.055;
+    }
+    g.restore();
+    return true;
+  }
+
+  // 頭に「中:」と書いた行: 画面の真ん中に小さな手書きの字(原曲の MV の画面の真ん中の字幕。字の高さは画面の3.6%)。
+  // 原曲は白い画面に黒い字だが、ゲームの背景は暗いので白い字に暗いふち。「/」で改行
+  drawCenterText(g, W, H, text) {
+    const lines = text.split(/[\/／]/).map((x) => x.replace(/ /g, '　'));
+    const maxLen = Math.max(1, ...lines.map((x) => [...x].length));
+    const px = Math.max(14, Math.min(H * 0.036, (W * 0.9) / maxLen));
+    g.save();
+    g.font = `400 ${px}px ${HAND_FONT}`;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    if ('letterSpacing' in g) g.letterSpacing = `${Math.round(px * 0.15)}px`;
+    const y1 = H * 0.56 - ((lines.length - 1) * px * 1.3) / 2;
+    lines.forEach((ln, k) => {
+      const y = y1 + k * px * 1.3;
+      g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = Math.max(3, px * 0.22); g.strokeText(ln, W / 2, y);
+      g.fillStyle = '#f4f5f2'; g.fillText(ln, W / 2, y);
+    });
+    g.restore();
+    return true;
+  }
+
+  // 頭に「吹:」と書いた行: 画面の右下に丸い吹き出し(黒い太いふち・左下に灰色の影・しっぽは右)で横書き。「/」で改行、左ぞろえ
+  // 行の中の「～」(か「〜」)から後ろは、字のかわりに手描きの波線(下にくぼんで、最後にぴょんと上がる)にし、その行の字は大きめ
+  drawBubble(g, W, H, text) {
+    const lines = text.split(/[\/／]/).map((x) => x.replace(/ /g, '　'));
+    const bw = Math.min(W * 0.66, Math.max(H * 0.44, 220), 460), bh = bw * 0.78;
+    const x0 = W - bw - Math.max(24, bw * 0.12), y0 = Math.min(H - bh - 16, H * 0.68);
+    g.save();
+    g.globalAlpha = 0.92;
+    g.translate(x0, y0);
+    // 形(角の大きい丸い四角 + 右下のしっぽ)
+    const rr = bw * 0.2, ty = bh * 0.68;
+    const shape = () => {
+      g.beginPath();
+      g.moveTo(rr, 0); g.lineTo(bw - rr, 0); g.quadraticCurveTo(bw, 0, bw, rr);
+      g.lineTo(bw, ty - bh * 0.06); g.lineTo(bw + bw * 0.1, ty + bh * 0.02); g.lineTo(bw * 0.98, ty + bh * 0.1);
+      g.quadraticCurveTo(bw, bh, bw - rr, bh); g.lineTo(rr, bh); g.quadraticCurveTo(0, bh, 0, bh - rr);
+      g.lineTo(0, rr); g.quadraticCurveTo(0, 0, rr, 0); g.closePath();
+    };
+    g.save(); g.translate(-bw * 0.04, bh * 0.06); shape(); g.fillStyle = 'rgba(120,120,125,0.85)'; g.fill(); g.restore();
+    shape(); g.fillStyle = '#ffffff'; g.fill();
+    g.strokeStyle = '#111'; g.lineWidth = Math.max(2.5, bw * 0.014); g.lineJoin = 'round'; g.stroke();
+    // 字
+    const n = lines.length;
+    const big = lines.map((x) => /[～〜]/.test(x));
+    const lens = lines.map((x, k) => (big[k] ? [...x.split(/[～〜]/)[0]].length + 2.6 : [...x].length));
+    const unit = Math.min((bw * 0.8) / Math.max(...lens.map((l, k) => l * (big[k] ? 1.5 : 1))), (bh * 0.8) / lines.reduce((a, x, k) => a + (big[k] ? 1.8 : 1.2), 0));
+    g.fillStyle = '#111'; g.strokeStyle = '#111'; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const left = bw * 0.09;
+    let y = bh * 0.5 - (lines.reduce((a, x, k) => a + (big[k] ? 1.8 : 1.2), 0) * unit) / 2;
+    lines.forEach((ln, k) => {
+      const px = unit * (big[k] ? 1.5 : 1), h = unit * (big[k] ? 1.8 : 1.2);
+      y += h / 2;
+      g.font = `400 ${px}px ${HAND_FONT}`;
+      if (big[k]) {
+        const head = ln.split(/[～〜]/)[0];
+        g.fillText(head, left, y);
+        // 波線: くぼみを2つ通って、最後に下へ落ちてから上へぴょんと上がり、横に伸ばす
+        const sx = left + g.measureText(head).width + px * 0.05, ex = bw * 0.9, w = ex - sx, a = px * 0.26;
+        g.lineWidth = Math.max(1.5, px * 0.07); g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(sx, y + a * 0.6);
+        g.quadraticCurveTo(sx + w * 0.12, y - a * 1.4, sx + w * 0.25, y + a * 0.3);
+        g.quadraticCurveTo(sx + w * 0.38, y - a * 1.0, sx + w * 0.52, y - a * 0.2);
+        g.lineTo(sx + w * 0.6, y + a * 1.6);
+        g.lineTo(sx + w * 0.7, y - a * 1.6);
+        g.quadraticCurveTo(sx + w * 0.78, y - a * 0.4, ex, y - a * 0.5);
+        g.stroke();
+      } else g.fillText(ln, left, y);
+      y += h / 2;
+    });
+    g.restore();
+    return true;
+  }
+
+  // 頭に「大:」と書いた行: 画面の左上に大きな白い手書きの字(原曲の MV の画面全体の字幕。字の高さは画面の2割、左の端から)。「/」で改行
+  drawBigText(g, W, H, text) {
+    const lines = text.split(/[\/／]/).map((x) => x.replace(/ /g, '　'));
+    const maxLen = Math.max(1, ...lines.map((x) => [...x].length));
+    const px = Math.min(H * 0.2, (W * 0.94) / maxLen, (H * 0.5) / lines.length);
+    g.save();
+    g.font = `400 ${px}px ${HAND_FONT}`;
+    g.textAlign = 'left'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    if ('letterSpacing' in g) g.letterSpacing = `${Math.round(px * 0.1)}px`; // 原曲くらい字の間をあける
+    const x = W * 0.012, y1 = H * 0.145;
+    lines.forEach((ln, k) => {
+      const y = y1 + k * px * 1.1;
+      // 原曲の太い線に近づけるため、同じ色のふちで太らせる。うしろに少しずらした暗い影
+      const d = px * 0.03;
+      g.strokeStyle = g.fillStyle = 'rgba(0,0,0,0.55)'; g.lineWidth = px * 0.04;
+      g.strokeText(ln, x + d, y + d); g.fillText(ln, x + d, y + d);
+      g.strokeStyle = g.fillStyle = '#f2f3f1';
+      g.strokeText(ln, x, y); g.fillText(ln, x, y);
+    });
+    g.restore();
+    return true;
+  }
+
+  // 頭に「皿:」と書いた行: お皿(白い楕円・黒いふち・内側に光の線・右下にピンクの影)に横書き。「/」で改行、行頭の「　」は字下げ
+  // 置き場所はふつうの歌詞と同じ画面の上の真ん中(レーンに重なってよい)。ノーツが見えるように半透明。縦のスマホでも出す
+  drawPlate(g, W, H, text) {
+    const lines = text.split(/[\/／]/).map((x) => x.replace(/ /g, '　'));
+    const pw = Math.min(360, W - 40, Math.max(W * 0.3, Math.min(W * 0.6, 230))), ph = pw * 0.46; // 狭い画面(スマホ)は字が読めるように画面に対して大きめ
+    const cx = W / 2, cy = Math.max(H * 0.15, ph / 2 + 64);
+    const rx = pw / 2, ry = ph / 2;
+    g.save();
+    g.globalAlpha = 0.72;
+    // 影(右下にずらしたピンク)
+    g.fillStyle = '#e3a79d';
+    g.beginPath(); g.ellipse(cx + rx * 0.08, cy + ry * 0.16, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    // お皿
+    g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    g.fillStyle = '#f1f7f3'; g.fill();
+    g.strokeStyle = '#2c2c30'; g.lineWidth = Math.max(2.5, pw * 0.012); g.stroke();
+    // 内側の光の線(左上と右下)
+    g.strokeStyle = '#3a3a40'; g.lineWidth = Math.max(1.2, pw * 0.005); g.lineCap = 'round';
+    g.beginPath(); g.ellipse(cx, cy, rx * 0.84, ry * 0.72, 0, Math.PI * 1.08, Math.PI * 1.42); g.stroke();
+    g.beginPath(); g.ellipse(cx, cy, rx * 0.84, ry * 0.72, 0, Math.PI * 0.05, Math.PI * 0.85); g.stroke();
+    // 字(手書き風。全体がお皿の内側に入る大きさ)
+    const n = lines.length, maxLen = Math.max(...lines.map((x) => [...x].length));
+    const px = Math.min(ph * 0.52 / n / 1.05 * (n > 1 ? 1.25 : 1), pw * 0.66 / Math.max(1, maxLen));
+    g.font = `400 ${px}px ${HAND_FONT}`;
+    g.fillStyle = '#16161a'; g.textBaseline = 'middle'; g.textAlign = 'left';
+    // 行の幅は字下げも含めて測り、いちばん長い行を真ん中に置く(ほかの行は同じ左の端から)
+    const widths = lines.map((x) => g.measureText(x).width), wmax = Math.max(...widths);
+    const lh = px * 1.05, y1 = cy - ((n - 1) * lh) / 2;
+    lines.forEach((x, k) => g.fillText(x, cx - wmax / 2, y1 + k * lh));
+    g.restore();
+    return true;
+  }
+
+  // 歌詞を原稿用紙の吹き出しで縦書きにする(曲ファイルの lyricStyle: 'genkou'。1.102.0〜)
+  // 行の中を「/」で区切ると列が分かれる(右の列から左へ)。全角スペース「　」は1マスあける。例: 「集団下校/　僕は/　　孤立下校」
+  // 吹き出しはレーンの左(しっぽがレーンのほうを向く)。行の時刻でぱっと出て、次の行の時刻まで出たまま(フェードなし)。
+  // 「/」だけ(と空白)の行は「消す」の印で、その時刻から何も出さない。左にすき間がない画面(縦のスマホなど)は false を返し、ふつうの歌詞にする
+  // 行の頭に「+」を付けると、前の字幕を消さずに重ねて出す(「+」が続けば、さかのぼって全部。古いものから描く)
+  drawGenkou(g, W, H, t) {
+    const L = this.lyrics;
+    let i = -1;
+    for (let k = 0; k < L.length; k++) { if (L[k][0] > t) break; if (!isBgLine(L[k][2])) i = k; } // 「背景:」の行は字幕にしない
+    if (i < 0) return true;
+    let from = i;
+    while (from > 0 && /^[+＋]/.test(String(L[from][2]))) { from--; while (from > 0 && isBgLine(L[from][2])) from--; }
+    let ok = true;
+    for (let k = from; k <= i; k++) if (!isBgLine(L[k][2])) ok = this.drawSubtitle(g, W, H, String(L[k][2]).replace(/^[+＋]/, '')) && ok;
+    return ok;
+  }
+
+  // 今の背景の色(「背景:#色」の行。なければ null)
+  lyricBgAt(t) {
+    const L = this.lyrics;
+    if (!L) return null;
+    let c = null;
+    for (const x of L) { if (x[0] > t) break; if (isBgLine(x[2])) c = String(x[2]).replace(/^背景[:：]\s*/, '').trim() || null; }
+    return c && /^#[0-9a-fA-F]{3,8}$|^[a-z]+$/.test(c) ? c : null;
+  }
+
+  // 字幕1つ(drawGenkou から)。頭の「吹:」「大:」「皿:」で形を選ぶ。何もなければ原稿用紙
+  drawSubtitle(g, W, H, text) {
+    const cur = [0, 0, text];
+    if (!String(cur[2]).replace(/[\/／　\s]/g, '')) return true;
+    const ov = /^楕@\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*(白))?\s*[:：]/.exec(cur[2]);
+    if (ov) return this.drawOval(g, W, H, +ov[1], +ov[2], +ov[3], +ov[4], !!ov[5], String(cur[2]).slice(ov[0].length));
+    const fr = /^字@\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*(?:,\s*([\d.]+)\s*)?[:：]/.exec(cur[2]);
+    if (fr) return this.drawFreeText(g, W, H, +fr[1], +fr[2], +fr[3], String(cur[2]).slice(fr[0].length), fr[4] ? +fr[4] : 1.6);
+    if (/^ぐ[:：]/.test(cur[2])) return this.drawWobble(g, W, H, String(cur[2]).replace(/^ぐ[:：]/, ''));
+    if (/^中[:：]/.test(cur[2])) return this.drawCenterText(g, W, H, String(cur[2]).replace(/^中[:：]/, ''));
+    if (/^吹[:：]/.test(cur[2])) return this.drawBubble(g, W, H, String(cur[2]).replace(/^吹[:：]/, ''));
+    if (/^大[:：]/.test(cur[2])) return this.drawBigText(g, W, H, String(cur[2]).replace(/^大[:：]/, ''));
+    if (/^皿[:：]/.test(cur[2])) return this.drawPlate(g, W, H, String(cur[2]).replace(/^皿[:：]/, ''));
+    const cols = String(cur[2]).split(/[\/／]/).map((c) => [...c.replace(/ /g, '　')]);
+    const rows = Math.max(6, ...cols.map((c) => c.length)), nc = Math.max(3, cols.length);
+    // 置ける場所: 画面の左端からレーンの左の端まで(奥ほどレーンが細いので、吹き出しの下の端の高さで測る)
+    const G = this.geom();
+    const top = H * 0.17, maxH = H * 0.5;
+    const laneLeft = (y) => G.cx - 2 * G.laneW * Math.max(0, (y - G.hz) / (G.J - G.hz));
+    let cell = Math.min(64, maxH / rows);
+    for (let n = 0; n < 4; n++) cell = Math.min(cell, (laneLeft(top + cell * rows) - 16 - 28) / (nc + 0.35));
+    if (cell < 15) return false;
+    const bw = cell * nc, bh = cell * rows, tail = cell * 0.55;
+    const x0 = laneLeft(top + bh) - 16 - tail - bw, y0 = top;
+    g.save();
+    g.translate(x0, y0);
+    // 吹き出し(しっぽは右、上から3マス目のあたり)
+    const ty = cell * 2.3;
+    g.beginPath();
+    g.moveTo(0, 0); g.lineTo(bw, 0); g.lineTo(bw, ty);
+    g.lineTo(bw + tail, ty - cell * 0.05); g.lineTo(bw, ty + cell * 0.45);
+    g.lineTo(bw, bh); g.lineTo(0, bh); g.closePath();
+    g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 10; g.shadowOffsetX = 3; g.shadowOffsetY = 3;
+    g.fillStyle = '#eef8f6'; g.fill();
+    g.shadowColor = 'transparent';
+    // マス目
+    g.strokeStyle = '#6f93ad'; g.lineWidth = Math.max(1, cell * 0.03);
+    g.beginPath();
+    for (let c = 1; c < nc; c++) { g.moveTo(c * cell, 0); g.lineTo(c * cell, bh); }
+    for (let r = 1; r < rows; r++) { g.moveTo(0, r * cell); g.lineTo(bw, r * cell); }
+    g.stroke();
+    g.strokeStyle = '#4a4a4f'; g.lineWidth = Math.max(2, cell * 0.08); g.lineJoin = 'round';
+    g.beginPath();
+    g.moveTo(0, 0); g.lineTo(bw, 0); g.lineTo(bw, ty);
+    g.lineTo(bw + tail, ty - cell * 0.05); g.lineTo(bw, ty + cell * 0.45);
+    g.lineTo(bw, bh); g.lineTo(0, bh); g.closePath(); g.stroke();
+    // 文字(全部いっぺんに出す)
+    const shown = Infinity;
+    let n = 0;
+    g.fillStyle = '#16161a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `400 ${Math.round(cell * 0.7)}px ${HAND_FONT}`;
+    const ROT = 'ー―‐-〜～…‥（）()「」『』【】〈〉《》［］[]＝=→←';
+    const SMALL = 'ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ';
+    for (let c = 0; c < cols.length; c++) {
+      const cx = bw - (c + 0.5) * cell;
+      for (let r = 0; r < cols[c].length; r++) {
+        const ch = cols[c][r];
+        if (ch === '　') continue;
+        if (n++ >= shown) break;
+        const cy = (r + 0.5) * cell;
+        g.save();
+        g.translate(cx, cy);
+        if ('、。，．,.'.includes(ch)) g.translate(cell * 0.3, -cell * 0.3);
+        else if (SMALL.includes(ch)) g.translate(cell * 0.1, -cell * 0.1);
+        if (ROT.includes(ch)) g.rotate(Math.PI / 2);
+        g.fillText(ch, 0, 0);
+        g.restore();
+      }
+      if (n >= shown) break;
+    }
+    g.restore();
+    return true;
+  }
+
   // 歌詞(画面の上のほうに今の行、その下に次の行を小さく)。歌っている所までを曲の色でぬる
   drawLyrics(g, W, H, t, small) {
     const L = this.lyrics;
     let i = -1;
     for (let k = 0; k < L.length; k++) { if (L[k][0] - 0.3 <= t) i = k; else break; }
     // 今の行: 歌い終わって 1.2 秒たつか、次の行が出るまで
-    const cur = i >= 0 && t < Math.min(L[i][1] + 1.2, (L[i + 1]?.[0] ?? 1e9) - 0.3) ? L[i] : null;
-    const nx = L[i + 1];
+    // 原稿用紙の書き方(「/」で列を分ける・「　」でマスをあける)の歌詞を横書きで出すときは、区切りを空白にする
+    const flat = (x) => {
+      if (!x || this.lyricStyle !== 'genkou') return x;
+      if (isBgLine(x?.[2])) return null; // 「背景:」の行は字幕にしない
+      const s = String(x[2]).replace(/^[+＋]/, '').replace(/^[楕字]@[^:：]*[:：]/, '').replace(/^[皿大吹中ぐ][:：]/, '').split(/[\/／]/).map((c) => c.replace(/^[　 ]+/, '')).join(' ').trim();
+      return s ? [x[0], x[1], s] : null; // 「/」だけの行(消す印)は出さない
+    };
+    const cur = flat(i >= 0 && t < Math.min(L[i][1] + 1.2, (L[i + 1]?.[0] ?? 1e9) - 0.3) ? L[i] : null);
+    const nx = flat(L[i + 1]);
     const showNext = nx && nx[0] - t < 4;
     if (!cur && !showNext) return;
     const y = H * (small ? 0.16 : 0.14);

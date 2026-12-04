@@ -2582,3 +2582,34 @@ body.touch .hl-mi em { display: none; }
 /* 選曲のジャケットのグリッドでは、ボーナスの札を曲名の上(ジャケットの上)に出して、曲名を狭くしない */
 #select .song-card > .bonus-tag { position: absolute; left: 10px; bottom: 42px; z-index: 2; margin: 0; font-family: var(--font-b); }
 @media (max-width: 760px) { #select .song-card > .bonus-tag { left: 6px; bottom: 34px; font-size: 9px; padding: 0 4px; } }
+
+/* ガチャ演出の3D(1.104.0〜): 背景の canvas(gacha-fx.js)・カードが3Dでめくれて出る・出たカードは指やマウスで傾く */
+.gr-fx { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.gacha-result.fx3d .gr-core { display: none; }
+.gacha-result.fx3d .gr-ring { opacity: 0.7; }
+.gr-cards { perspective: 900px; }
+.gr-card.revealed { animation-name: gr-card-flip; animation-duration: 0.62s; transform-style: preserve-3d; }
+.gr-card.r4.revealed { animation-name: gr-card-flip4; animation-duration: 0.95s; }
+@keyframes gr-card-flip { 0% { opacity: 0; transform: translateZ(-260px) translateY(40px) rotateX(35deg) rotateY(-180deg); filter: brightness(2.2); } 55% { opacity: 1; transform: translateZ(60px) rotateY(12deg); } 100% { opacity: 1; transform: none; filter: none; } }
+@keyframes gr-card-flip4 { 0% { opacity: 0; transform: translateZ(-500px) rotateY(-540deg) scale(0.6); filter: brightness(2.6); } 45% { opacity: 1; transform: translateZ(180px) rotateY(-20deg) scale(1.12); } 70% { transform: translateZ(0) rotateY(8deg) scale(0.97); } 100% { opacity: 1; transform: none; filter: none; } }
+.gr-card.done { animation: none; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.25s ease-out; }
+.gr-card.tilt { transition: transform 0.06s linear; background-image: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.2), transparent 60%); }
+.gr-card.r4.done { animation: gr-card-float 3.2s ease-in-out infinite; }
+.gr-card.r4.done.tilt { animation: none; }
+@keyframes gr-card-float { 0%, 100% { transform: rotateY(-8deg) translateY(0); } 50% { transform: rotateY(8deg) translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .gr-card.revealed, .gr-card.done, .gr-card.r4.done { animation: none !important; transform: none !important; } }
+/* 画面の揺れ(昇格・割れる瞬間・★4のカード)。中身だけを揺らす */
+.gacha-result.gr-shake1 .gr-scan, .gacha-result.gr-shake1 .gr-inner { animation: gr-shake1 0.35s ease-out; }
+.gacha-result.gr-shake2 .gr-scan, .gacha-result.gr-shake2 .gr-inner { animation: gr-shake2 0.5s ease-out; }
+.gacha-result.gr-shake3 .gr-scan, .gacha-result.gr-shake3 .gr-inner { animation: gr-shake3 0.7s ease-out; }
+@keyframes gr-shake1 { 25% { transform: translate(-4px, 2px); } 50% { transform: translate(3px, -2px); } 75% { transform: translate(-2px, 1px); } }
+@keyframes gr-shake2 { 15% { transform: translate(-9px, 4px) rotate(-0.6deg); } 35% { transform: translate(8px, -5px) rotate(0.5deg); } 55% { transform: translate(-6px, 3px); } 75% { transform: translate(3px, -2px); } }
+@keyframes gr-shake3 { 10% { transform: translate(-14px, 6px) rotate(-1deg) scale(1.02); } 25% { transform: translate(12px, -8px) rotate(1deg); } 40% { transform: translate(-10px, 5px) rotate(-0.6deg); } 60% { transform: translate(7px, -3px); } 80% { transform: translate(-3px, 2px); } }
+.gacha-result.fx3d .gr-ring { opacity: 0.45; }
+/* 20連より多いときは、カードを小さくしてたくさん並べる */
+.gacha-result.many .gr-cards { grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 7px; }
+.gacha-result.many .gr-card { padding: 8px 4px 6px; }
+.gacha-result.many .gr-name { font-size: 10px; }
+.gacha-result.many .gr-sub { font-size: 10px; }
+@media (max-width: 760px) { .gacha-result.many .gr-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; } }
+.gb-buttons button.g-max { border-color: #ffd25e; color: #ffd25e; box-shadow: 0 0 18px rgba(255, 210, 94, 0.35); }

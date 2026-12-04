@@ -1,4 +1,5 @@
 // クエスト・ガチャ・編成・アカウント画面
+import { createGachaFx } from './gacha-fx.js';
 import * as acc from './account.js';
 import { tweenNumber } from './motion.js';
 import { PREVIEW } from './event.js';
@@ -30,7 +31,23 @@ export function initMeta(api) {
   $('gacha-tabs').addEventListener('click', (ev) => { const b = ev.target.closest('[data-b]'); if (b) { gachaSel = b.dataset.b; renderGachaInfo(); } });
   loadBanners();
   $('btn-gacha-1').addEventListener('click', () => pull(1));
-  $('btn-gacha-10').addEventListener('click', () => pull(10));
+  for (const n of [10, 20, 50, 100]) $('btn-gacha-' + n)?.addEventListener('click', () => pull(n)); // 10連・20連・50連・100連(10回ごとに★2以上1体確定)
+  // 出たカードは、指・マウスの位置に合わせて少し傾く(軽い3D)
+  $('gacha-result').addEventListener('pointermove', (ev) => {
+    const card = ev.target.closest?.('.gr-card.done');
+    for (const c of $('gacha-result').querySelectorAll('.gr-card.tilt')) if (c !== card) { c.classList.remove('tilt'); c.style.removeProperty('--rx'); c.style.removeProperty('--ry'); }
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width - 0.5, y = (ev.clientY - r.top) / r.height - 0.5;
+    card.classList.add('tilt');
+    card.style.setProperty('--rx', `${(-y * 22).toFixed(1)}deg`); card.style.setProperty('--ry', `${(x * 26).toFixed(1)}deg`);
+    card.style.setProperty('--gx', `${((x + 0.5) * 100).toFixed(0)}%`); card.style.setProperty('--gy', `${((y + 0.5) * 100).toFixed(0)}%`);
+  });
+  $('gacha-result').addEventListener('pointerleave', () => { for (const c of $('gacha-result').querySelectorAll('.gr-card.tilt')) c.classList.remove('tilt'); });
+  $('gacha-result').addEventListener('animationend', (ev) => {
+    if (ev.target.classList?.contains('gr-card') && ev.animationName.startsWith('gr-card')) ev.target.classList.add('done');
+    if (ev.animationName.startsWith('gr-shake')) $('gacha-result').classList.remove('gr-shake1', 'gr-shake2', 'gr-shake3'); // 画面の揺れが終わった
+  });
   $('gacha-result').addEventListener('click', (ev) => {
     if (ev.target.closest('.btn-gacha-skip')) { skipGachaReveal(); return; }
     if (ev.target.closest('.btn-gacha-close')) closeGachaResult();
@@ -251,7 +268,7 @@ function renderGachaInfo() {
   const cat = acc.getCatalog();
   $('gacha-banner').className = 'gacha-banner' + (b ? ' event theme-' + b.theme : '');
   $('btn-gacha-1').disabled = s.coins < 100;
-  $('btn-gacha-10').disabled = s.coins < 900;
+  for (const n of [10, 20, 50, 100]) { const b = $('btn-gacha-' + n); if (b) b.disabled = s.coins < n * 90; } // 古いページ(ボタンがない)でも止まらないように
   const owned = Object.keys(s.units).length;
   $('gacha-collect').textContent = `図鑑 ${owned} / ${cat.length}`;
   const row = (r, list, label) => `<div class="lineup-row"><b style="color:${RARITY_COLOR[r]}">${label || stars(r)}</b>${
@@ -261,7 +278,7 @@ function renderGachaInfo() {
     $('gacha-sub').textContent = '点群の奥から新しいユニットを呼び出す';
     $('gacha-period').hidden = true;
     $('gacha-pickup').hidden = true;
-    $('gacha-rates').innerHTML = '★4 2% ・ ★3 8% ・ ★2 30% ・ ★1 60%<br>10連は★2以上1体確定 ・ 100回で★4確定';
+    $('gacha-rates').innerHTML = '★4 2% ・ ★3 8% ・ ★2 30% ・ ★1 60%<br>10連ごとに★2以上1体確定(20連なら2体) ・ 100回で★4確定';
     $('gacha-pity').textContent = `★4確定まであと ${100 - s.pity} 回`;
     $('gacha-lineup').innerHTML = [4, 3, 2, 1].map((r) => row(r, cat.filter((u) => u.rarity === r && !u.banner))).join('') +
       (cat.some((u) => u.banner) ? '<p class="muted small">期間限定キャラは、そのイベントガチャでだけ出ます</p>' : '');
@@ -276,7 +293,7 @@ function renderGachaInfo() {
   const card = (u) => `<div class="gp-u r${u.rarity}">${unitIcon(u, [0, 40, 48, 60, 84][u.rarity])}<span style="color:${RARITY_COLOR[u.rarity]}">${stars(u.rarity)}</span><b>${esc(u.name)}</b><small>${KIND_LABEL[u.kind]}</small></div>`;
   $('gacha-pickup').innerHTML = '<div class="gp-label">PICK UP</div>' + [4, 3, 2, 1].map((r) => lim.filter((u) => u.rarity === r)).filter((g) => g.length)
     .map((g) => `<div class="gp-units">${g.map(card).join('')}</div>`).join('');
-  $('gacha-rates').innerHTML = `★4 ${pct(b.rate4)}(うち限定キャラ ${pct(b.pickup4)}) ・ ★3 ${pct(b.rate3)}(限定 ${pct(b.pickup3)}) ・ ★2 ${pct(b.rate2)}(限定 ${pct(b.pickup2)}) ・ ★1 ${pct(1 - b.rate4 - b.rate3 - b.rate2)}<br>10連は★2以上1体確定 ・ ${b.pity}回で限定★4確定(通常ガチャとは別カウント)`;
+  $('gacha-rates').innerHTML = `★4 ${pct(b.rate4)}(うち限定キャラ ${pct(b.pickup4)}) ・ ★3 ${pct(b.rate3)}(限定 ${pct(b.pickup3)}) ・ ★2 ${pct(b.rate2)}(限定 ${pct(b.pickup2)}) ・ ★1 ${pct(1 - b.rate4 - b.rate3 - b.rate2)}<br>10連ごとに★2以上1体確定(20連なら2体) ・ ${b.pity}回で限定★4確定(通常ガチャとは別カウント)`;
   $('gacha-pity').textContent = `限定★4確定まであと ${b.pity - (s.pities?.[b.id] || 0)} 回`;
   $('gacha-lineup').innerHTML = row(0, lim, '期間限定') + [4, 3, 2, 1].map((r) => row(r, cat.filter((u) => u.rarity === r && !u.banner))).join('');
 }
@@ -286,6 +303,7 @@ let gachaTrigger = null;
 let gachaRevealTimers = [];
 let gachaRevealQueue = [];
 let gachaRevealResults = [];
+let gachaFx = null; // 背景の演出(gacha-fx.js)
 
 function clearGachaRevealTimers() {
   gachaRevealTimers.forEach((timer) => clearTimeout(timer));
@@ -330,13 +348,13 @@ function showGachaResult(res) {
   gachaRevealQueue = results.map((_, i) => i).sort((a, b) =>
     results[a].rarity - results[b].rarity || Number(!!results[a].new) - Number(!!results[b].new) || a - b);
   const best = Math.max(...results.map((r) => r.rarity));
-  box.className = 'gacha-result on scanning best' + best;
+  box.className = 'gacha-result on scanning best' + best + (results.length > 20 ? ' many' : '');
   box.setAttribute('role', 'dialog');
   box.setAttribute('aria-modal', 'true');
   box.setAttribute('aria-label', 'ガチャ結果');
   box.innerHTML = `<div class="gr-scan">
     <div class="gr-scan-visual" aria-hidden="true"><div class="gr-ring"></div><div class="gr-ring r2"></div><div class="gr-ring r3"></div><div class="gr-core"><span>✦</span></div></div>
-    <div class="gr-scantext">SIGNAL LOCK<span>${best >= 4 ? '最高レアを検出 ★★★★' : best >= 3 ? '強い反応を検出 ★★★' : '新しい信号を検出'}</span></div>
+    <div class="gr-scantext">SIGNAL LOCK<span>新しい信号を検出</span></div>
     <button type="button" class="btn-line btn-gacha-skip gr-scan-skip">タップでスキップ</button>
   </div>
   <div class="gr-inner">
@@ -345,7 +363,7 @@ function showGachaResult(res) {
     const u = acc.unitById(r.id) || { id: r.id || 'unknown', name: r.id || 'UNKNOWN', rarity: r.rarity, kind: 'score' };
     return `<article class="gr-card r${r.rarity}" data-reveal-index="${i}" data-rarity="${r.rarity}" data-name="${esc(u.name)}" hidden>
       ${r.new ? '<span class="gr-new">NEW</span>' : ''}${u.banner ? '<span class="gr-lim">限定</span>' : ''}
-      ${unitIcon(u, 72)}
+      ${unitIcon(u, results.length > 20 ? 52 : 72)}
       <div class="gr-stars" style="color:${RARITY_COLOR[r.rarity]}">${stars(r.rarity)}</div>
       <div class="gr-name">${esc(u.name)}</div>
       <div class="gr-sub">${r.coinBack ? `Lv MAX → ◎${r.coinBack}` : r.new ? KIND_LABEL[u.kind] : `Lv ${r.lv}`}</div>
@@ -354,16 +372,35 @@ function showGachaResult(res) {
     <div class="gr-actions"><button type="button" class="btn-line btn-gacha-skip">演出をスキップ</button><button type="button" class="btn-glow btn-gacha-close" hidden>結果を見る</button></div>
   </div>`;
   box.querySelector('.gr-scan-skip')?.focus({ preventScroll: true });
+  gachaFx?.destroy(); gachaFx = null;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
     completeGachaReveal(box);
     return;
   }
-  scheduleGachaReveal(() => startGachaReveal(box), best >= 4 ? 2200 : best >= 3 ? 1700 : 1250);
+  // 立体のクリスタルが落ちてくる → 色が昇格(★3以上) → 割れて破片と星が飛び散る(gacha-fx.js)
+  // 輪の色と文字は、はじめは低いレアの見た目にしておき、昇格のたびに変える(最初から★4と分からないように)
+  const scanDur = best >= 4 ? 3600 : best >= 3 ? 2800 : 1900;
+  const setLook = (r) => {
+    box.classList.remove('best1', 'best2', 'best3', 'best4');
+    box.classList.add('best' + r);
+    const t = box.querySelector('.gr-scantext span');
+    if (t) t.textContent = r >= 4 ? '最高レアを検出 ★★★★' : r >= 3 ? '強い反応を検出 ★★★' : '新しい信号を検出';
+  };
+  setLook(best >= 2 ? 2 : 1);
+  gachaFx = createGachaFx(box, best, {
+    dur: scanDur,
+    onColor: setLook,
+    onShake: (n) => { box.classList.remove('gr-shake1', 'gr-shake2', 'gr-shake3'); void box.offsetWidth; box.classList.add('gr-shake' + Math.min(3, n)); },
+  });
+  box.classList.add('fx3d');
+  scheduleGachaReveal(() => startGachaReveal(box), gachaFx ? scanDur : best >= 4 ? 2200 : best >= 3 ? 1700 : 1250);
 }
 
 function startGachaReveal(box) {
   if (!box.classList.contains('on')) return;
   box.classList.remove('scanning');
+  box.classList.remove('best1', 'best2', 'best3'); box.classList.add('best' + Math.max(...gachaRevealResults.map((r) => r.rarity)));
+  gachaFx?.reveal();
   box.querySelector('.gr-inner .btn-gacha-skip')?.focus({ preventScroll: true });
   revealNextGachaCard(box);
 }
@@ -379,12 +416,18 @@ function revealNextGachaCard(box) {
   box.querySelector('.gr-count').textContent = `${shown} / ${gachaRevealResults.length}`;
   box.querySelector('.gr-status').textContent = `発見 ${shown} / ${gachaRevealResults.length}：${card.dataset.name}、★${card.dataset.rarity}`;
   const rarity = Number(card.dataset.rarity) || 1;
-  const delay = rarity >= 4 ? 380 : rarity >= 3 ? 250 : 145;
+  if (gachaFx) { const rc = card.getBoundingClientRect(); gachaFx.burst(rc.left + rc.width / 2, rc.top + rc.height / 2, rarity); }
+  // たくさん引いたときは、低いレアをどんどん速く出す(100連でも長くなりすぎないように)。出たカードが見えるように画面を送る
+  const n = gachaRevealResults.length, quick = n > 10 ? Math.max(0.12, 10 / n) : 1;
+  if (n > 10) card.scrollIntoView({ block: 'nearest', behavior: rarity >= 3 ? 'smooth' : 'auto' });
+  const delay = rarity >= 4 ? 520 : rarity >= 3 ? 300 : Math.round(145 * quick);
   scheduleGachaReveal(() => revealNextGachaCard(box), gachaRevealQueue.length ? delay : 420);
 }
 function completeGachaReveal(box) {
   clearGachaRevealTimers();
   box.classList.remove('scanning');
+  box.classList.remove('best1', 'best2', 'best3', 'best4'); box.classList.add('best' + Math.max(...gachaRevealResults.map((r) => r.rarity)));
+  gachaFx?.reveal();
   box.classList.add('complete');
   box.querySelectorAll('.gr-card').forEach((card) => { card.hidden = false; card.classList.add('revealed'); });
   box.querySelectorAll('.btn-gacha-skip').forEach((button) => { button.hidden = true; });
@@ -402,6 +445,7 @@ function skipGachaReveal() {
 }
 function closeGachaResult() {
   clearGachaRevealTimers();
+  gachaFx?.destroy(); gachaFx = null;
   const box = $('gacha-result');
   box.className = 'gacha-result';
   box.removeAttribute('role');

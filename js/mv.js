@@ -2484,11 +2484,30 @@ function loadVideo(v) {
 function createVideoMV(v, fallback) {
   const video = document.createElement('video');
   video.muted = true; video.playsInline = true; video.preload = 'auto';
-  let failed = false, idle = 0, lastT = -1, lastAt = 0, calls = 0, gone = false;
+  let failed = false, idle = 0, lastT = -1, lastAt = 0, calls = 0, gone = false, offline = false;
   video.addEventListener('error', () => { failed = true; });
   const stop = () => { if (!video.paused) video.pause(); };
+  const once = (ev, ms) => new Promise((res) => { const f = () => { clearTimeout(tm); res(); }; const tm = setTimeout(() => { video.removeEventListener(ev, f); res(); }, ms); video.addEventListener(ev, f, { once: true }); });
   return {
+    // 動画の高速書き出し(recorder.js): 描く前に、そのコマの時刻へシークして待つ(再生はしない)
+    async prepareFrame(t) {
+      if (failed) return;
+      if (!offline) {
+        offline = true; calls = 2; stop();
+        try { const u = await loadVideo(v); if (!video.src) { video.src = u; await once('loadeddata', 8000); } } catch { failed = true; return; }
+      }
+      if (t > video.duration || Math.abs(video.currentTime - t) < 0.001) return;
+      video.currentTime = Math.max(0, t);
+      await once('seeked', 1500);
+    },
     draw(g, W, H, t) {
+      if (offline) { // 書き出し中: prepareFrame で合わせた絵をそのまま描く
+        if (failed || t > video.duration || video.readyState < 2) { fallback?.draw(g, W, H, t); return; }
+        const vw = video.videoWidth, vh = video.videoHeight;
+        const k = Math.max(W / vw, H / vh);
+        g.drawImage(video, (W - vw * k) / 2, (H - vh * k) / 2, vw * k, vh * k);
+        return;
+      }
       // 1回だけ描く用途(共有画像)では動画を読み込まない。続けて描かれたら読み込み開始
       if (++calls === 2) loadVideo(v).then((u) => { if (!gone) video.src = u; }, () => { failed = true; });
       clearTimeout(idle);

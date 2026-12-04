@@ -58,6 +58,13 @@ export function recordTap() {
   return { stream: d.stream, stop() { try { bgmGain.disconnect(d); seGain.disconnect(d); } catch { /* noop */ } } };
 }
 
+// 動画の高速書き出し用: タップ音と、いまの音量(曲・効果音。設定の値を2乗したもの)。recorder.js がオフラインで混ぜる
+export function mixParts() {
+  getCtx();
+  const [bgm, se] = hiddenMuted || [bgmGain.gain.value, seGain.gain.value];
+  return { tap: tapBuf, bgm, se };
+}
+
 // 静かな曲(オルゴール・ピアノなど)だけ音量を持ち上げて、ほかの曲と聞こえ方をそろえる
 // 平均の大きさ(RMS)が目標より小さいときだけ上げる。ピークが割れない範囲まで
 const loudCache = new WeakMap();

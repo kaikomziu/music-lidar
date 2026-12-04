@@ -43,7 +43,7 @@ import { initSpecials } from './specials.js';
 import { initPoll, syncPollButton } from './poll.js';
 import { initExtras, renderDaily, dailyResult, drawJudgeGraph, setShareResult, courseFromUrl, playDaily } from './extras.js';
 import { initSocial, renderNext, postX, resultText, ghostFor, uploadGhost, SITE } from './social.js';
-import { arm as armRecord, startRecording, stopRecording, saveVideo, recordSupported, mp4Supported } from './recorder.js';
+import { arm as armRecord, startRecording, stopRecording, saveVideo, recordSupported, mp4Supported, fastSupported, exportFast } from './recorder.js';
 import { initHomeHero } from './home-hero.js';
 
 const APP_ROOT_URL = new URL('../', import.meta.url);
@@ -1202,9 +1202,21 @@ async function startGameInner(entry, d, custom, live, extra) {
   live?.attach(game);
   $('btn-p-quit').textContent = live ? 'ライブを抜ける' : '選曲へ';
   $('btn-resume').innerHTML = live ? '戻る <small>ESC</small>' : '再開 <small>ESC</small>';
+  // 動画で保存(高速): リプレイを実時間で流さず、1コマずつ全速力で描いて書き出す(音も鳴らさない)
+  const fast = custom?.record && custom.fast ? custom.fast : null;
+  if (fast) {
+    document.body.classList.add('rec');
+    const badge = $('rec-badge');
+    badge.innerHTML = '● 動画を書き出し中 <b id="rec-pct">0%</b><small>Esc で中止</small>';
+    const g0 = game;
+    exportFast(game, canvas, { entry, label, diff: d, jacket: jacketURL(entry, 256) }, { layout: custom.record, onProgress: (p) => { const el = $('rec-pct'); if (el) el.textContent = `${Math.floor(p * 100)}%`; } })
+      .then((ok) => { if (!ok && game === g0) { toast('動画を書き出せませんでした'); quitGame(); } }, (err) => { console.error(err); if (game === g0) quitGame(); });
+    return;
+  }
   game.start(custom?.startFrom || 0, live ? live.syncAt : null);
   if (custom?.kind !== 'replay') countTrafficPlay(); // 訪問とプレイの集計(リプレイを見るのは数えない)
   if (custom?.record) { // 動画で保存: リプレイを流しながら録る
+    $('rec-badge').innerHTML = '● REC 動画を書き出し中<small>このタブを開いたままにしてください ・ Esc で中止</small>';
     if (startRecording(game, canvas, { entry, label, diff: d, jacket: jacketURL(entry, 256) }, { force: true, layout: custom.record })) document.body.classList.add('rec');
   } else if (!custom && !live) startRecording(game, canvas, { entry, label, diff: d, jacket: jacketURL(entry, 256) });
 }
@@ -1384,7 +1396,7 @@ let lastReplay = null;
 function playReplay(entry, d, rp, back) {
   const custom = {
     kind: 'replay', label: rp.record ? `${d.toUpperCase()} Lv${entry.levels[d]}` : `REPLAY ・ ${rp.name}`, title: entry.title, level: entry.levels[d], notes: entry.charts[d], scroll: entry.scroll,
-    replay: rp.inputs, opts: rp.opts, record: rp.record || null,
+    replay: rp.inputs, opts: rp.opts, record: rp.record || null, fast: rp.fast || null,
     onExit: async (r) => {
       if (rp.record) {
         const v = await stopRecording(); // 途中でやめたときは quitGame が先に止めているので null
@@ -1435,16 +1447,18 @@ function playAuto() {
 $('btn-auto').addEventListener('click', playAuto);
 $('btn-rreplay').addEventListener('click', () => { if (lastReplay) playReplay(lastReplay.entry, lastReplay.d, { inputs: lastReplay.inputs, name: 'いまのプレイ', opts: lastReplay.opts }, 'result'); });
 // 動画で保存: 向きを選ぶ → いまのプレイをリプレイで流しながら録る(曲の長さぶんかかる)
-$('btn-rexport').addEventListener('click', () => {
+$('btn-rexport').addEventListener('click', async () => {
   if (!lastReplay) return;
   const rv = $('r-video');
   rv.hidden = false;
   const len = fmtTime(lastReplay.entry.duration || 0);
-  rv.innerHTML = `<span>🎞 動画の向きを選んでください。いまのプレイを流しながら録るので、曲の長さ(約${len})かかります${mp4Supported() ? '' : '<br><small>このブラウザは mp4 で録れないため webm で保存されます(mp4 は Chrome・Edge・Safari)</small>'}</span>
+  const fast = !!(await fastSupported('h'));
+  rv.innerHTML = `<span>🎞 動画の向きを選んでください。${fast ? '曲の長さより短い時間で書き出します(端末の速さによります)' : `いまのプレイを流しながら録るので、曲の長さ(約${len})かかります`}${fast || mp4Supported() ? '' : '<br><small>このブラウザは mp4 で録れないため webm で保存されます(mp4 は Chrome・Edge・Safari)</small>'}</span>
     <span class="rv-pick"><button class="btn-glow small" data-layout="v">縦 1080×1920</button><button class="btn-glow small" data-layout="h">横 1920×1080</button></span>`;
-  for (const b of rv.querySelectorAll('[data-layout]')) b.addEventListener('click', () => {
+  for (const b of rv.querySelectorAll('[data-layout]')) b.addEventListener('click', async () => {
     rv.hidden = true;
-    playReplay(lastReplay.entry, lastReplay.d, { inputs: lastReplay.inputs, name: 'いまのプレイ', opts: lastReplay.opts, record: b.dataset.layout }, 'result');
+    const f = await fastSupported(b.dataset.layout);
+    playReplay(lastReplay.entry, lastReplay.d, { inputs: lastReplay.inputs, name: 'いまのプレイ', opts: lastReplay.opts, record: b.dataset.layout, fast: f ? true : null }, 'result');
   });
 });
 async function openReplays() {
@@ -1575,7 +1589,7 @@ function pauseGame() {
   if (state === 'game' && game && !game.paused) { game.pause(); overlay('pause', true); }
 }
 // みんなでライブ中はよそ見しても止めない
-const autoPause = () => { if (!playing?.live) pauseGame(); };
+const autoPause = () => { if (!playing?.live && !game?.offline) pauseGame(); }; // 動画の高速書き出し中は、よそ見しても止めない(裏でも進む)
 window.addEventListener('blur', autoPause);
 document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
 // 別のタブを開いている間の音(audio.js): ライブのプレイ中は止めずに消音、戻ったときゲームを一時停止中なら鳴らし直さない

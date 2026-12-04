@@ -2,8 +2,10 @@
 // - 縦(ショート・TikTok・リール向け 1080×1920): プレイ画面(#stage)の真ん中を切り抜き、上に曲名・下にスコアを足す
 // - 横(YouTube 向け 1920×1080): プレイ画面をそのまま入れ、左右の余白が広いとき(スマホを縦に持っているとき)は曲名とスコアを置く
 // しくみ: 別の canvas に毎フレーム描き、その canvas と曲の音(audio.js の recordTap)を MediaRecorder で録る。mp4 が録れるブラウザは mp4、ほかは webm
-// 使い方は2つ: リザルトの「縦動画で録る」(arm → もう一度遊ぶ) と、「動画で保存」(リプレイを流しながら録る。main.js の exportVideo)
-import { recordTap } from './audio.js';
+// 使い方は2つ: リザルトの「縦動画で録る」(arm → もう一度遊ぶ) と、「動画で保存」(リプレイから作る)
+// 「動画で保存」は、WebCodecs が使えるブラウザなら実時間を待たずに1コマずつ全速力で描いて mp4 にする(exportFast。1.103.0〜)
+import { recordTap, mixParts, loudnessGain } from './audio.js';
+import { Mp4Mux } from './mp4mux.js';
 
 const SIZE = { v: [1080, 1920], h: [1920, 1080] };
 let armed = false;
@@ -28,6 +30,27 @@ export function startRecording(game, stage, info, opt = {}) {
   if ((!armed && !opt.force) || !recordSupported()) return false;
   armed = false;
   const layout = opt.layout === 'h' ? 'h' : 'v';
+  const { cv, draw: paint } = composer(game, stage, info, layout);
+  const draw = () => {
+    rec.raf = requestAnimationFrame(draw);
+    paint();
+  };
+  const tap = recordTap();
+  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...tap.stream.getAudioTracks()]);
+  const type = pickType();
+  const mr = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: layout === 'h' ? 5e6 : 4.5e6 } : undefined);
+  const chunks = []; // 止めたあとにも最後のデータが届くので、rec ではなくここにためる
+  rec = { mr, chunks, tap, raf: 0, entry: info.entry, type: mr.mimeType || type, layout, name: fileName(info, layout) };
+  mr.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+  mr.start(1000);
+  draw();
+  return true;
+}
+
+const fileName = (info, layout) => `music-lidar-${info.entry.id}${info.diff ? '-' + info.diff : ''}-${layout === 'h' ? 'yoko' : 'tate'}`;
+
+// 動画の1コマを描く canvas と描く関数(録画・高速書き出しで共通)
+function composer(game, stage, info, layout) {
   const [W, H] = SIZE[layout];
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
@@ -121,29 +144,19 @@ export function startRecording(game, stage, info, opt = {}) {
     g.fillStyle = 'rgba(230,240,255,0.85)'; g.fillText('MUSIC LiDAR ・ music-lidar.com', wx, H - 34);
     g.textAlign = 'left';
   };
-  const draw = () => {
-    rec.raf = requestAnimationFrame(draw);
-    if (layout === 'h') drawH(); else drawV();
-  };
-  const tap = recordTap();
-  const stream = new MediaStream([...cv.captureStream(30).getVideoTracks(), ...tap.stream.getAudioTracks()]);
-  const type = pickType();
-  const mr = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: layout === 'h' ? 5e6 : 4.5e6 } : undefined);
-  const chunks = []; // 止めたあとにも最後のデータが届くので、rec ではなくここにためる
-  rec = { mr, chunks, tap, raf: 0, entry: info.entry, type: mr.mimeType || type, layout, name: `music-lidar-${info.entry.id}${info.diff ? '-' + info.diff : ''}-${layout === 'h' ? 'yoko' : 'tate'}` };
-  mr.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
-  mr.start(1000);
-  draw();
-  return true;
+  const ready = jacket.complete ? Promise.resolve() : new Promise((res) => { jacket.onload = jacket.onerror = res; setTimeout(res, 3000); });
+  return { cv, ready, draw: layout === 'h' ? drawH : drawV };
 }
 
 export const recording = () => !!rec;
 
 // 録画を終えて { blob, name } を返す(録っていなければ null)
+// 高速書き出しのときは、書き出しが終わるのを待って返す(途中でやめたら null)
 export function stopRecording() {
   if (!rec) return Promise.resolve(null);
   const r = rec;
   rec = null;
+  if (r.fast) { if (!r.finished && !r.game.ended) r.cancelled = true; return r.done; } // 曲が終わって呼ばれたときは、書き出しの続き(音・まとめ)を待つ
   cancelAnimationFrame(r.raf);
   return new Promise((res) => {
     r.mr.onstop = () => {
@@ -168,4 +181,114 @@ export async function saveVideo(v, toast) {
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   toast?.(`動画を保存しました(${v.name})`);
+}
+
+// ---------------------------------------------------------------------------
+// 高速書き出し(リプレイから「動画で保存」)
+// ゲームを rAF で回さず、曲の時刻を 1/30 秒ずつ進めて game.step で描き、VideoEncoder(H.264)に渡す。
+// 音は OfflineAudioContext で曲とタップ音(game.tapLog の時刻)を混ぜ、AudioEncoder(AAC)に渡す。最後に mp4mux.js でまとめる。
+// 実時間を待たないので、端末の速さしだいで曲の長さよりずっと早く終わる。タブが裏に回っても止まらない(rAF・setTimeout を使わない)
+// ---------------------------------------------------------------------------
+const FPS = 30, RATE = 48000;
+let fastCfg; // 使える設定(調べた結果をおぼえる)。null = 使えない
+export async function fastSupported(layout = 'h') {
+  if (typeof VideoEncoder === 'undefined' || typeof AudioEncoder === 'undefined' || typeof VideoFrame === 'undefined' || typeof OfflineAudioContext === 'undefined') return null;
+  fastCfg ??= {};
+  if (layout in fastCfg) return fastCfg[layout];
+  const [width, height] = SIZE[layout];
+  let video = null, audio = null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028']) {
+    const c = { codec, width, height, bitrate: layout === 'h' ? 5e6 : 4.5e6, framerate: FPS, avc: { format: 'avc' } };
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { video = c; break; } } catch { /* 次を試す */ }
+  }
+  for (const channels of [2, 1]) {
+    const c = { codec: 'mp4a.40.2', sampleRate: RATE, numberOfChannels: channels, bitrate: 192000 };
+    try { if ((await AudioEncoder.isConfigSupported(c)).supported) { audio = c; break; } } catch { /* 次を試す */ }
+  }
+  return (fastCfg[layout] = video && audio ? { video, audio } : null);
+}
+
+// 細かく処理を返して、画面の更新・エンコーダーの出力を進める(setTimeout は裏のタブで遅くなるので MessageChannel)
+const yieldNow = (() => {
+  const ch = new MessageChannel(); const q = [];
+  ch.port1.onmessage = () => q.shift()?.();
+  return () => new Promise((res) => { q.push(res); ch.port2.postMessage(0); });
+})();
+
+// game: 作っただけ(start していない)Game。onProgress(0〜1)
+// 戻り値なし。結果は stopRecording() が返す(Game の終わり → onExit → stopRecording の流れはふつうの録画と同じ)
+export async function exportFast(game, stage, info, opt = {}) {
+  const layout = opt.layout === 'h' ? 'h' : 'v';
+  const cfg = await fastSupported(layout);
+  if (!cfg) return false;
+  const [W, H] = SIZE[layout];
+  let resolveDone;
+  const r = rec = { fast: true, game, finished: false, cancelled: false, done: new Promise((res) => { resolveDone = res; }), layout };
+  const fail = (err) => { console.error(err); r.error = err; };
+  const { cv, ready, draw } = composer(game, stage, info, layout);
+  await ready;
+  const base = performance.now();
+  let vperf = base;
+  const { leadIn, endAt } = game.startOffline(() => vperf);
+  const total = Math.ceil((leadIn + endAt + 1) * FPS); // 終わりの判定(endAt + 0.8)より少し長め
+  const mux = new Mp4Mux({ video: { width: W, height: H, fps: FPS }, audio: { rate: RATE, channels: cfg.audio.numberOfChannels, bitrate: cfg.audio.bitrate } });
+  const venc = new VideoEncoder({ output: (c, m) => mux.addVideo(c, m?.decoderConfig?.description), error: fail });
+  venc.configure(cfg.video);
+  let frames = 0;
+  try {
+    for (let i = 0; i < total; i++) {
+      if (r.cancelled || r.error) break;
+      while (game.paused && !r.cancelled) await new Promise((res) => setTimeout(res, 100));
+      const t = -leadIn + i / FPS;
+      vperf = base + (i * 1000) / FPS;
+      if (game.mv?.prepareFrame && game.settings.mv !== false) await game.mv.prepareFrame(Math.max(0, t));
+      game.step(t, vperf);
+      draw();
+      const f = new VideoFrame(cv, { timestamp: Math.round((i * 1e6) / FPS), duration: Math.round(1e6 / FPS) });
+      venc.encode(f, { keyFrame: i % (FPS * 2) === 0 });
+      f.close();
+      frames = i + 1;
+      opt.onProgress?.(Math.min(0.97, (i + 1) / total * 0.9));
+      while (venc.encodeQueueSize > 6) await yieldNow();
+      if (i % 2 === 0) await yieldNow();
+      if (game.ended) break; // 曲が終わった(onEnd → onExit → stopRecording がもう呼ばれている)
+    }
+    await venc.flush();
+  } catch (err) { fail(err); }
+  try { venc.close(); } catch { /* noop */ }
+  if (r.cancelled || r.error || !frames) { r.finished = true; resolveDone(null); return true; }
+  // 音: 曲(頭は leadIn 秒あとから)とタップ音を混ぜる。音量はいまの設定と同じ
+  try {
+    opt.onProgress?.(0.92);
+    const dur = frames / FPS;
+    const { tap, bgm, se } = mixParts();
+    const ch = cfg.audio.numberOfChannels;
+    const oc = new OfflineAudioContext(ch, Math.ceil(dur * RATE), RATE);
+    const bg = oc.createBufferSource(); bg.buffer = game.buffer;
+    const bgG = oc.createGain(); bgG.gain.value = bgm * loudnessGain(game.buffer);
+    bg.connect(bgG); bgG.connect(oc.destination); bg.start(leadIn);
+    const seG = oc.createGain(); seG.gain.value = se; seG.connect(oc.destination);
+    for (const tt of game.tapLog) { if (leadIn + tt < 0 || leadIn + tt > dur) continue; const s = oc.createBufferSource(); s.buffer = tap; s.connect(seG); s.start(leadIn + tt); }
+    const mixed = await oc.startRendering();
+    const aenc = new AudioEncoder({ output: (c, m) => mux.addAudio(c, m?.decoderConfig?.description), error: fail });
+    aenc.configure(cfg.audio);
+    const N = 4800;
+    const chans = Array.from({ length: ch }, (_, k) => mixed.getChannelData(k));
+    for (let o = 0; o < mixed.length && !r.cancelled; o += N) {
+      const n = Math.min(N, mixed.length - o);
+      const buf = new Float32Array(n * ch);
+      for (let k = 0; k < ch; k++) buf.set(chans[k].subarray(o, o + n), k * n);
+      const ad = new AudioData({ format: 'f32-planar', sampleRate: RATE, numberOfFrames: n, numberOfChannels: ch, timestamp: Math.round((o * 1e6) / RATE), data: buf });
+      aenc.encode(ad); ad.close();
+      if (aenc.encodeQueueSize > 20) await yieldNow();
+    }
+    await aenc.flush(); aenc.close();
+    opt.onProgress?.(1);
+  } catch (err) { fail(err); }
+  if (r.cancelled || r.error) { r.finished = true; resolveDone(null); return true; }
+  const blob = mux.finish();
+  lastVideo = { blob, name: `${fileName(info, layout)}.mp4`, layout };
+  r.finished = true;
+  resolveDone(lastVideo);
+  return true;
 }

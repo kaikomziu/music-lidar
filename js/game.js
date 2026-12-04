@@ -173,7 +173,7 @@ export class Game {
     this.rivals = rivals || null; // みんなでライブ: () => [{ name, combo, me, done }]
     this.label = label || String(diff || '').toUpperCase();
     if (jacket) { this.jacketImg = new Image(); this.jacketImg.src = jacket; }
-    this.introAt = performance.now();
+    this.introAt = this.now();
     this.scroll = scroll || NO_SCROLL;
     this.offset = offset || 0; // 1拍目の位置(秒)。拍線をそろえる
     this.nowS = 0;
@@ -367,7 +367,7 @@ export class Game {
     if (!this.replay) this.inputs.push([t, lane, 1]);
     this.jt = t;
     this.pressT[lane] = t;
-    playTap();
+    if (this.tapLog) this.tapLog.push(t); else playTap(); // 動画の書き出し中は鳴らさず、時刻だけ覚えて後で音に混ぜる
     const list = this.byLane[lane];
     for (let i = this.laneIdx[lane]; i < list.length; i++) {
       const n = list[i];
@@ -432,8 +432,8 @@ export class Game {
     if (d != null && res !== 'PERFECT' && res !== 'MISS') {
       if (d < 0) { this.fast++; tag = 'FAST'; } else { this.slow++; tag = 'SLOW'; }
     }
-    this.fx.judge = { res, tag, at: performance.now() };
-    if (this.judged === this.total && this.total > 0 && !this.fx.finishAt) this.fx.finishAt = performance.now();
+    this.fx.judge = { res, tag, at: this.now() };
+    if (this.judged === this.total && this.total > 0 && !this.fx.finishAt) this.fx.finishAt = this.now();
     if (res !== 'MISS') this.spawnHit(lane, res);
   }
 
@@ -549,7 +549,7 @@ export class Game {
   get F() { return FX[this.settings.fx ?? 1] || FX[1]; }
 
   spawnHit(lane, res) {
-    const now = performance.now();
+    const now = this.now();
     this.fx.flash[lane] = now;
     const F = this.F;
     const beam = !!this.settings.hitBeam;
@@ -571,16 +571,35 @@ export class Game {
     this.raf = requestAnimationFrame(this.loop);
     if (this.paused) return;
     this.syncClock(perfNow);
-    const t = this.songTime(perfNow);
+    this.step(this.songTime(perfNow), perfNow);
+  }
+  // 曲の時刻 t まで進めて1コマ描く(ふつうは loop から。動画の書き出しでは recorder.js が1コマずつ呼ぶ)
+  step(t, perfNow) {
     if (this.replay) { // 記録した入力を、その時刻が来たら流す
       const R = this.replay;
       while (this.replayIdx < R.length && R[this.replayIdx][0] <= t) {
         const [et, l, d] = R[this.replayIdx++];
-        if (d) { this.pressT[l] = et; this.pressAt(l, et); if (this.pressed[l]) this.fx.flash[l] = performance.now(); } else this.releaseAt(l, et);
+        if (d) { this.pressT[l] = et; this.pressAt(l, et); if (this.pressed[l]) this.fx.flash[l] = this.now(); } else this.releaseAt(l, et);
       }
     }
     this.update(t);
     if (!this.ended) this.render(t, perfNow);
+  }
+
+  // 演出の時計(ミリ秒)。ふつうは performance.now()。動画の書き出し中は、書いているコマの時刻にする(clock)
+  now() { return this.clock ? this.clock() : performance.now(); }
+
+  // 動画の高速書き出し(リプレイだけ): 音を鳴らさず・rAF も回さずに準備する。あとは step(t, 時計) を1コマずつ呼ぶ
+  // clock: 演出の時計を返す関数。返り値: { leadIn(曲の頭までの秒), endAt(終わりの曲の時刻) }
+  startOffline(clock) {
+    this.clock = clock;
+    this.offline = true;
+    this.tapLog = [];
+    this.introAt = this.now();
+    const first = this.notes.length ? this.notes[0].t : 2;
+    this.leadIn = Math.max(1.6, this.T + 0.6 - first);
+    this.endAt = Math.max(this.buffer.duration, this.lastNoteT + 1.5);
+    return { leadIn: this.leadIn, endAt: this.endAt };
   }
 
   render(t, perfNow) {
@@ -863,7 +882,7 @@ export class Game {
         g.lineWidth = n.holding ? 2 : 1.2;
         g.stroke();
         if (!failed) { // 帯の中を光が流れる
-          const step = 1.4, ph = ((performance.now() / 1000) * (n.holding ? 9 : 4)) % step;
+          const step = 1.4, ph = ((this.now() / 1000) * (n.holding ? 9 : 4)) % step;
           for (let z = zhc + step - ph; z < zt; z += step) {
             this.quad(G, u0 + 0.14, u1 - 0.14, z, Math.min(zt, z + 0.18));
             g.fillStyle = `rgba(255,255,255,${(n.holding ? 0.4 : 0.18) * Math.min(1, (Z_FAR - z) / 5)})`;

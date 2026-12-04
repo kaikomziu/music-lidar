@@ -4,7 +4,7 @@
 
 - **書いていないことが必要になったら、コードを読んでこのファイルに追記する。** 仕組みを変えたら、同じコミットでここも直す
 - コードと食い違っていたら、コードが正しい。気づいたらここを直す
-- 最終更新: 2026-12-04(1.102.0 時点)
+- 最終更新: 2026-12-04(1.103.0 時点)
 
 ---
 
@@ -138,6 +138,7 @@
 | `i18n.js` | 多言語表示(英語・韓国語・中国語。辞書で画面の文字を置き換える)。main.js の最初に読む。辞書は `EN`(この中)・`i18n-ko.js`・`i18n-zh-hans.js`・`i18n-zh-hant.js`(自動生成) |
 | `social.js` | すぐ遊べる導線(いますぐ1曲)・次のおすすめ・X に投稿・デイリーの絵文字シェアと連続日数・オンラインのゴースト |
 | `recorder.js` | プレイ動画の録画(縦 1080×1920・横 1920×1080。リプレイから書き出す「動画で保存」) |
+| `mp4mux.js` | WebCodecs で作った H.264 と AAC を1つの mp4 にまとめる(外部ライブラリなし。moov が先頭)。「動画で保存」の高速書き出しで使う |
 | `season.js` | 季節イベント(春・夏・ハロウィン・クリスマス)のスコアアタック・限定の着せ替えとバッジ・季節の粒 |
 | `poll.js` | 配信者モードの視聴者リクエスト投票 |
 | `request.js` | お問い合わせ(リクエスト箱) |
@@ -511,7 +512,14 @@ export default {
 - リプレイを作れないプレイ(レーンがランダム)では「🎞 動画で保存」の代わりに「🎬 縦動画で録る」を出す(もう一度遊ぶあいだ録画。`arm()`)
 - 描き方: 縦は `#stage` の真ん中を切り抜き、上に曲名・下にスコア。横は `#stage` を縦横比そのままで入れ、左右の余白が 320px 以上(スマホを縦に持っているとき)なら左に曲名、右にスコアを置く。透かしはプレイ画面の右下の内側。30fps、音は `audio.js` の `recordTap()`(BGM とタップ音の出口を MediaStreamDestination にもつなぐ)
 - mp4 が録れるブラウザ(Chrome・Edge・Safari)は mp4、ほかは webm(`mp4Supported()`)。ビットレートは横 5Mbps・縦 4.5Mbps(1分半の曲で横 50MB 前後)。ライブ・譜面メーカーでは録らない
-- **requestAnimationFrame で描くので、タブが裏に回ると止まる**(プレイも自動で一時停止する)。ブラウザ確認で裏のタブ扱いになるときは、`document.hidden` と rAF を差し替えて確かめる
+- (「縦動画で録る」と、高速書き出しが使えないときの「動画で保存」)**requestAnimationFrame で描くので、タブが裏に回ると止まる**(プレイも自動で一時停止する)。ブラウザ確認で裏のタブ扱いになるときは、`document.hidden` と rAF を差し替えて確かめる
+- **高速書き出し(1.103.0〜)**: WebCodecs(`VideoEncoder` H.264・`AudioEncoder` AAC)と `OfflineAudioContext` が使えるブラウザ(`fastSupported(layout)` が設定を返す)では、「動画で保存」は実時間で流さない。`main.js` の `startGameInner` で `custom.fast` なら `game.start()` を呼ばずに `exportFast(game, canvas, info, { layout, onProgress })` を呼ぶ
+  - `Game.startOffline(clock)` で音も rAF もなしに準備し、曲の時刻を 1/30 秒ずつ進めて `game.step(t, 時計)` で描く → `composer`(録画と同じ描き方)で動画のコマにして `VideoFrame` → エンコード。演出の時計は `game.now()`(ふつうは `performance.now()`、書き出し中は書いているコマの時刻)。**Game の中で演出の時刻を取るときは `performance.now()` ではなく `this.now()` を使う**(でないと書き出した動画で演出が飛ぶ)
+  - タップ音は鳴らさず `game.tapLog` に時刻をためる。最後に曲(`leadIn` 秒あとから。音量補正 `loudnessGain` 込み)とタップ音を `OfflineAudioContext` で混ぜて AAC にする。音量はいまの設定(`audio.js` の `mixParts()`)
+  - 動画 MV(`createVideoMV`)は `prepareFrame(t)` でコマごとにシークして待つ(書き出し中は再生しない)
+  - 処理を返すのは `MessageChannel`(setTimeout は裏のタブで遅くなる)なので、タブが裏でも進む。書き出し中は `game.offline` で自動の一時停止をしない。Esc の一時停止中は止まって待つ
+  - 曲が終わると、ふつうどおり onEnd → `onExit` → `stopRecording()`。高速書き出しの `stopRecording()` は、曲が終わっていれば音・まとめが終わるのを待って `{ blob, name }` を、途中でやめたら null を返す
+  - 音と絵のずれは 0(Chrome の AAC は頭に余分な無音を入れない。ffmpeg で確かめた)。ビットレートは録画と同じ(横 5Mbps・縦 4.5Mbps)
 
 ### 譜面の密度グラフ(1.79.0〜)
 - 選曲画面の難易度の下(`#d-density`)。`main.js` の `drawDensity` が、選んだ難易度の譜面を曲の長さで48に分けて区間ごとのノーツ数を棒で描く。右上は2秒の窓でいちばん多い所の1秒あたりのノーツ数。画面の大きさが変わったら描き直す

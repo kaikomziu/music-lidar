@@ -41,7 +41,8 @@ const rot3 = ([x, y, z], ax, ay, az = 0) => {
 // box: 結果の画面、best: いちばん高いレア、dur: 解析中の長さ(ミリ秒)、onShake(強さ): 画面を揺らす
 // onColor(レア): 昇格で色が変わったとき(meta.js が輪の色と文字を変える)
 // onLand(): クリスタルが着地した(効果音用)
-export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onColor = () => {}, onLand = () => {} } = {}) {
+// surprise: ★4の「逆転昇格」。最後まで★3とまったく同じに進み(色・時刻・速さ)、twist() でピタッと止まってひびから金の光がもれ、upgrade(4) で金になる
+export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onColor = () => {}, onLand = () => {}, surprise = false } = {}) {
   const cv = document.createElement('canvas');
   cv.className = 'gr-fx';
   cv.setAttribute('aria-hidden', 'true');
@@ -49,7 +50,9 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
   const g = cv.getContext('2d');
   const final = COLORS[best] || COLORS[2];
   // 昇格: はじめは青(★1だけは灰色)。★3以上は途中で色が上がる
-  const steps = best >= 4 ? [[0, 2], [0.42, 3], [0.74, 4]] : best >= 3 ? [[0, 2], [0.6, 3]] : [[0, best]];
+  const steps = best >= 4 && !surprise ? [[0, 2], [0.42, 3], [0.74, 4]] : best >= 3 ? [[0, 2], [0.45, 3]] : [[0, best]]; // ★3(と逆転昇格)は早めにピンクにして、★3らしさを長く見せる
+  const fast = best >= 4 && !surprise; // 逆転昇格のときは、速さも★3と同じにする(見分けられないように)
+  let twistAt = 0, twistT0 = 0, cracks = [];
   let col = COLORS[steps[0][1]], stepIdx = 0, flashC = col;
   let W = 0, H = 0, dpr = 1, raf = 0, last = performance.now(), phase = 'scan', phaseAt = last, gone = false;
   const startAt = last;
@@ -105,9 +108,9 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
     // 昇格
     if (phase === 'scan' && stepIdx + 1 < steps.length && k >= steps[stepIdx + 1][0]) {
       stepIdx++;
-      col = COLORS[steps[stepIdx][1]]; flashC = col; flash = 0.5;
-      shock(cx, cy, col, 0.8); burst(cx, cy, steps[stepIdx][1], 40); onShake(steps[stepIdx][1] >= 4 ? 2 : 1); onColor(steps[stepIdx][1]);
+      upgradeTo(steps[stepIdx][1]);
     }
+    const tw = phase === 'twist' ? (now - twistAt) / 1000 : 0; // 逆転昇格: 止まってからの秒
 
     // 色つきの光(ふわっと広がって消える)
     if (flash > 0) {
@@ -119,12 +122,12 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
     }
 
     // 3Dの六角形トンネル(解析中は速く、結果ではゆっくり)
-    const speed = phase === 'scan' ? 0.15 + k * k * (best >= 4 ? 2.2 : 1.6) : 0.06;
+    const speed = phase === 'scan' ? 0.15 + k * k * (fast ? 2.2 : 1.6) : phase === 'twist' ? (col === COLORS[4] ? 2.6 : 0.004) : 0.06; // 逆転昇格: ピタッと止まり、金になったら一気に飛ぶ
     g.lineWidth = 2;
     for (const r of tunnel) {
-      r.z -= speed * dt * 0.6; r.rot += dt * (phase === 'scan' ? 0.4 + k * 2 : 0.2);
+      r.z -= speed * dt * 0.6; r.rot += dt * (phase === 'scan' ? 0.4 + k * 2 : phase === 'twist' ? 0.01 : 0.2);
       if (r.z <= 0.12) { r.z += 0.99; }
-      const R = (M * 0.16) / r.z, a = Math.min(1, (1.1 - r.z) * 1.2) * (phase === 'scan' ? 0.55 : 0.18);
+      const R = (M * 0.16) / r.z, a = Math.min(1, (1.1 - r.z) * 1.2) * (phase === 'scan' || phase === 'twist' ? 0.55 : 0.18);
       g.globalAlpha = a; g.strokeStyle = col;
       g.beginPath();
       for (let i = 0; i <= 6; i++) { const t = r.rot + (i / 6) * TAU; const x = cx + Math.cos(t) * R, y = cy + Math.sin(t) * R * 0.92; i ? g.lineTo(x, y) : g.moveTo(x, y); }
@@ -150,7 +153,7 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
 
     // 流れ星
     meteorT -= dt;
-    if (meteorT <= 0) { addMeteor(); meteorT = phase === 'scan' ? 0.06 + Math.random() * 0.16 : 0.4 + Math.random() * 0.8; }
+    if (meteorT <= 0 && phase !== 'twist') { addMeteor(); meteorT = phase === 'scan' ? 0.06 + Math.random() * 0.16 : 0.4 + Math.random() * 0.8; }
     for (let i = meteors.length - 1; i >= 0; i--) {
       const m = meteors[i];
       m.x -= m.v * 0.6 * dt; m.y += m.v * 0.8 * dt;
@@ -190,14 +193,15 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
     g.globalAlpha = 1;
 
     // 立体のクリスタル(解析中): 上から落ちてきて弾む → 回りながら震える
-    if (phase === 'scan') {
-      const t = (now - startAt) / 1000;
+    if (phase === 'scan' || phase === 'twist') {
+      // 逆転昇格: 回転がすっと止まる
+      const t = phase === 'twist' ? twistT0 + 0.35 * (1 - Math.exp(-tw * 3)) : (now - startAt) / 1000;
       const drop = Math.min(1, t / 0.75);
       // 落下と弾み(easeOutBounce)
       const bounce = (x) => { const n = 7.5625, d = 2.75; if (x < 1 / d) return n * x * x; if (x < 2 / d) return n * (x -= 1.5 / d) * x + 0.75; if (x < 2.5 / d) return n * (x -= 2.25 / d) * x + 0.9375; return n * (x -= 2.625 / d) * x + 0.984375; };
       const yOff = -(1 - bounce(drop)) * (cy + M * 0.3);
       const R = M * 0.13 * (1 + k * 0.3);
-      const shake = k > 0.5 ? (k - 0.5) * M * 0.012 : 0;
+      const shake = phase === 'twist' ? M * 0.004 * (1 + tw * 4) : k > 0.5 ? (k - 0.5) * M * 0.012 : 0;
       const ox = cx + (Math.random() - 0.5) * shake, oy = cy + yOff + (Math.random() - 0.5) * shake;
       const ay = t * (1 + t * 1.4), ax = 0.35 + Math.sin(t * 1.3) * 0.15;
       const P = CR.v.map((p) => { const q = rot3(p, ax, ay); const s = 3.4 / (3.4 + q[2]); return [ox + q[0] * R * s, oy + q[1] * R * s, q[2], q]; });
@@ -224,6 +228,23 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
       g.save(); g.shadowColor = col; g.shadowBlur = 16; g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1.3;
       for (const [a, b] of CR.e) { if ((P[a][2] + P[b][2]) / 2 > 0.2) continue; g.beginPath(); g.moveTo(P[a][0], P[a][1]); g.lineTo(P[b][0], P[b][1]); g.stroke(); }
       g.restore();
+      // 逆転昇格: ひびが広がり、すき間から金の光がもれる
+      if (phase === 'twist' && col !== COLORS[4]) {
+        const pr = Math.min(1, tw / 0.9);
+        const gl = g.createRadialGradient(ox, oy, 0, ox, oy, R * 3.2);
+        gl.addColorStop(0, `rgba(255,210,94,${0.15 + pr * 0.5})`); gl.addColorStop(1, 'rgba(255,210,94,0)');
+        g.fillStyle = gl; g.fillRect(ox - R * 3.2, oy - R * 3.2, R * 6.4, R * 6.4);
+        g.save(); g.strokeStyle = '#fff6c8'; g.shadowColor = '#ffd25e'; g.shadowBlur = 14; g.lineWidth = 2.2; g.lineJoin = 'round';
+        for (const c of cracks) {
+          const n = Math.max(1, Math.round(c.length * Math.min(1, pr * 1.4 - c.delay)));
+          if (pr * 1.4 - c.delay <= 0) continue;
+          g.beginPath();
+          for (let j = 0; j < n; j++) { const [x, y] = c[j]; j ? g.lineTo(ox + x * R, oy + y * R) : g.moveTo(ox + x * R, oy + y * R); }
+          g.stroke();
+        }
+        g.restore();
+        if (Math.random() < 0.3 + pr * 0.6) burst(ox + (Math.random() - 0.5) * R, oy + (Math.random() - 0.5) * R * 1.6, 4, 1);
+      }
       if (drop === 1 && !landed) { landed = true; onLand(); shock(cx, cy, col, 0.6); onShake(1); burst(cx, cy + R, 2, 18); }
     }
 
@@ -281,10 +302,32 @@ export function createGachaFx(box, best, { dur = 2000, onShake = () => {}, onCol
     }
   }
   let landed = false;
+  // 昇格: 色を変えて、衝撃波・星・揺れ
+  function upgradeTo(r) {
+    const [cx, cy] = center();
+    col = COLORS[r]; flashC = col; flash = r >= 4 && phase === 'twist' ? 0.65 : 0.5;
+    shock(cx, cy, col, r >= 4 && phase === 'twist' ? 1.2 : 0.8); burst(cx, cy, r, r >= 4 && phase === 'twist' ? 90 : 40); onShake(r >= 4 ? (phase === 'twist' ? 3 : 2) : 1); onColor(r);
+    if (r >= 4 && phase === 'twist') { pillar(cx, COLORS[4], 1.2); setTimeout(() => !gone && shock(cx, cy, '#ffffff', 1), 120); }
+  }
   raf = requestAnimationFrame(frame);
 
   return {
     // 結果に切り替える: クリスタルが割れて破片・星・光の輪・光の柱
+    // 逆転昇格: ピタッと止めて、ひびを入れる(このあと upgrade(4) → reveal())
+    twist() {
+      if (phase !== 'scan') return;
+      phase = 'twist'; twistAt = performance.now(); twistT0 = (twistAt - startAt) / 1000;
+      meteors.length = 0;
+      cracks = Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * TAU + Math.random() * 0.6, pts = [[0, 0]];
+        let x = (Math.random() - 0.5) * 0.2, y = (Math.random() - 0.5) * 0.3;
+        for (let j = 0; j < 6; j++) { x += Math.cos(a) * 0.17 + (Math.random() - 0.5) * 0.12; y += Math.sin(a) * 0.24 + (Math.random() - 0.5) * 0.12; pts.push([x, y]); }
+        pts.delay = Math.random() * 0.4;
+        return pts;
+      });
+      onShake(1);
+    },
+    upgrade(r) { upgradeTo(r); },
     reveal() {
       if (phase === 'result') return;
       phase = 'result'; phaseAt = performance.now();

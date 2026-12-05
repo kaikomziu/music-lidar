@@ -117,6 +117,21 @@ export function createGachaSfx() {
         sparkle(c, out, { t: 0.3, n: 16, span: 0.9, base: 2200 });
       }
     },
+    // 逆転昇格: うなりが急に消えて、心臓の音2回・ひびの入る音・金の光がたまっていく音
+    twist() {
+      stopRiser(0.04);
+      tone(c, out, { type: 'sine', f0: 70, f1: 40, t: 0.05, d: 0.22, v: 0.55 });
+      tone(c, out, { type: 'sine', f0: 65, f1: 38, t: 0.33, d: 0.28, v: 0.6 });
+      for (let i = 0; i < 9; i++) hiss(c, out, { t: 0.35 + i * 0.07 + Math.random() * 0.04, d: 0.03, v: 0.05 + i * 0.012, f0: 4000 + Math.random() * 5000, q: 10, a: 0.001 });
+      tone(c, out, { type: 'sine', f0: NOTE(72), f1: NOTE(96), t: 0.3, a: 0.6, d: 0.35, v: 0.06, curve: 'lin' });
+      hiss(c, out, { t: 0.3, a: 0.65, d: 0.3, v: 0.12, f0: 800, f1: 8000, q: 2 });
+    },
+    // 逆転で金になった瞬間: ふつうの昇格より大きく
+    bigUpgrade() {
+      this.upgrade(4);
+      tone(c, out, { type: 'sine', f0: 200, f1: 40, d: 0.8, v: 0.55 });
+      [72, 79, 84, 88, 91].forEach((m, i) => tone(c, out, { type: 'sawtooth', f0: NOTE(m), t: 0.02 + i * 0.03, a: 0.01, d: 0.6, v: 0.035 }));
+    },
     done() { [84, 88, 91, 96].forEach((m, i) => tone(c, out, { type: 'sine', f0: NOTE(m), t: i * 0.06, d: 0.5, v: 0.05 })); },
     stop() { stopRiser(); },
     destroy() { stopRiser(0.1); setTimeout(() => { try { out.disconnect(); } catch { /* noop */ } }, 3000); },

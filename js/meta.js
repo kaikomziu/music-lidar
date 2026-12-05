@@ -382,22 +382,38 @@ function showGachaResult(res) {
   }
   // 立体のクリスタルが落ちてくる → 色が昇格(★3以上) → 割れて破片と星が飛び散る(gacha-fx.js)
   // 輪の色と文字は、はじめは低いレアの見た目にしておき、昇格のたびに変える(最初から★4と分からないように)
-  const scanDur = best >= 4 ? 3600 : best >= 3 ? 2800 : 1900;
+  // 逆転昇格(★4の3回に1回くらい): ★3とまったく同じ長さ・色の変わり方で進み、最後にピタッと止まってから金に昇格する
+  const surprise = best >= 4 && Math.random() < 0.35;
+  const scanDur = best >= 4 && !surprise ? 3600 : best >= 3 ? 2800 : 1900;
+  let twisting = false;
   const setLook = (r) => {
     box.classList.remove('best1', 'best2', 'best3', 'best4');
     box.classList.add('best' + r);
     const t = box.querySelector('.gr-scantext span');
-    if (t) t.textContent = r >= 4 ? '最高レアを検出 ★★★★' : r >= 3 ? '強い反応を検出 ★★★' : '新しい信号を検出';
+    if (t) t.textContent = r >= 4 ? (twisting ? '最高レアに昇格！ ★★★★' : '最高レアを検出 ★★★★') : r >= 3 ? '強い反応を検出 ★★★' : '新しい信号を検出';
   };
   setLook(best >= 2 ? 2 : 1);
   gachaFx = createGachaFx(box, best, {
     dur: scanDur,
-    onColor: (r) => { setLook(r); gachaSfx?.upgrade(r); },
+    surprise,
+    onColor: (r) => { setLook(r); if (twisting) gachaSfx?.bigUpgrade(); else gachaSfx?.upgrade(r); },
     onLand: () => gachaSfx?.land(),
     onShake: (n) => { box.classList.remove('gr-shake1', 'gr-shake2', 'gr-shake3'); void box.offsetWidth; box.classList.add('gr-shake' + Math.min(3, n)); },
   });
   box.classList.add('fx3d');
   gachaSfx?.start(scanDur);
+  if (surprise) {
+    // ★3のふりをして割れる…と見せかけて止まる → ひびから金の光 → 金に昇格 → はじける
+    scheduleGachaReveal(() => {
+      twisting = true;
+      gachaFx?.twist(); gachaSfx?.twist();
+      const t = box.querySelector('.gr-scantext span');
+      if (t) t.textContent = '……!?';
+      scheduleGachaReveal(() => gachaFx?.upgrade(4), 1050);
+      scheduleGachaReveal(() => startGachaReveal(box), 1750);
+    }, scanDur);
+    return;
+  }
   scheduleGachaReveal(() => startGachaReveal(box), gachaFx ? scanDur : best >= 4 ? 2200 : best >= 3 ? 1700 : 1250);
 }
 

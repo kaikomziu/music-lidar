@@ -2,6 +2,7 @@
 import { getCtx, bgmOut, bgmOutFor, nowAudio, playTap } from './audio.js';
 import { NO_SCROLL } from './gimmick.js';
 import { drawStoryboard } from './storyboard.js';
+import { createGachaSfx } from './gacha-sfx.js';
 import { noteColors, lineColors, hitKind, drawPart, partColor } from './skins.js';
 
 export const LANE_COLORS = ['#5ef2ff', '#ff4fd8', '#ff4fd8', '#5ef2ff'];
@@ -433,7 +434,14 @@ export class Game {
       if (d < 0) { this.fast++; tag = 'FAST'; } else { this.slow++; tag = 'SLOW'; }
     }
     this.fx.judge = { res, tag, at: this.now() };
-    if (this.judged === this.total && this.total > 0 && !this.fx.finishAt) this.fx.finishAt = this.now();
+    if (this.judged === this.total && this.total > 0 && !this.fx.finishAt) {
+      this.fx.finishAt = this.now();
+      // FC・AP ならファンファーレ(書き出し中は鳴らさない。練習モードも鳴らさない)
+      const tc = this.tCounts;
+      if (tc.MISS === 0 && !this.offline && !this.practice) {
+        try { const s = createGachaSfx(); s.finish(tc.GREAT === 0 && tc.GOOD === 0); s.destroy(); } catch { /* 音が出せなくても続ける */ }
+      }
+    }
     if (res !== 'MISS') this.spawnHit(lane, res);
   }
 
@@ -1093,8 +1101,9 @@ export class Game {
     if (this.nameTag) this.drawNameTag(g, W, H);
     if (this.captions && this.captions.some((x) => t >= x.t && t < x.until)) this.drawCaption(g, W, H, t, small);
     else if (this.lyrics) { if (!(this.lyricStyle === 'genkou' && this.drawGenkou(g, W, H, t))) this.drawLyrics(g, W, H, t, small); }
-    // 最後のノーツの後: FULL COMBO / ALL PERFECT
-    if (this.fx.finishAt && status) {
+    // 最後のノーツの後: FULL COMBO / ALL PERFECT(演出がオフでなければ派手な演出。オフは帯と文字だけ)
+    if (this.fx.finishAt && status && (this.settings.fx ?? 1) > 0) this.drawFinishFx(g, W, H, G, status, (perfNow - this.fx.finishAt) / 1000, small);
+    else if (this.fx.finishAt && status) {
       const k = Math.min(1, (perfNow - this.fx.finishAt) / 450);
       const text = status === 'AP' ? 'ALL PERFECT' : 'FULL COMBO';
       g.save();
@@ -1110,6 +1119,124 @@ export class Game {
       g.fillText(text.split('').join(' '), G.cx, y);
       g.restore();
     }
+  }
+
+  // FULL COMBO / ALL PERFECT の派手な演出(1.107.0〜)。e = 最後のノーツを判定してからの秒
+  // 光の広がり → 衝撃波の輪3つ → 回る光の筋 → 星がはじけて落ちる → 文字が1字ずつ弾んで出て、光が横切る
+  // 乱数を使わず e だけから位置を決める(リプレイの書き出しでも毎回同じ絵になるように)
+  drawFinishFx(g, W, H, G, status, e, small) {
+    const ap = status === 'AP';
+    const cx = G.cx, cy = H * 0.42;
+    const main = ap ? '#ffd25e' : '#7ff9ff', sub = ap ? '#ff7ad9' : '#b7a2ff';
+    const big = (this.settings.fx ?? 1) >= 2;
+    const R = Math.hypot(W, H);
+    g.save();
+    // 1. 光の広がり
+    const fl = Math.max(0, 1 - e / 0.7);
+    if (fl > 0) {
+      const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.6);
+      gr.addColorStop(0, hexA(main, 0.55 * fl)); gr.addColorStop(0.4, hexA(main, 0.18 * fl)); gr.addColorStop(1, hexA(main, 0));
+      g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    }
+    // 2. 回る光の筋(出てから少しずつ弱く、ずっと残る)
+    const rayA = Math.min(1, e / 0.25) * (0.22 + 0.5 * Math.max(0, 1 - e / 1.2));
+    if (rayA > 0.01) {
+      g.globalCompositeOperation = 'lighter';
+      const n = big ? 14 : 10, rot = e * 0.35;
+      for (let i = 0; i < n; i++) {
+        const a = rot + (i / n) * Math.PI * 2, w = 0.07 + 0.04 * Math.sin(i * 2.3);
+        const gr = g.createRadialGradient(cx, cy, 0, cx, cy, R * 0.7);
+        const col = i % 2 ? sub : main;
+        gr.addColorStop(0, hexA(col, 0.5 * rayA)); gr.addColorStop(1, hexA(col, 0));
+        g.fillStyle = gr;
+        g.beginPath(); g.moveTo(cx, cy);
+        g.arc(cx, cy, R * 0.7, a - w, a + w); g.closePath(); g.fill();
+      }
+      g.globalCompositeOperation = 'source-over';
+    }
+    // 3. 衝撃波の輪
+    [0, 0.12, 0.3].forEach((d, i) => {
+      const k = (e - d) / 0.9;
+      if (k <= 0 || k >= 1) return;
+      const r = R * 0.55 * (1 - Math.pow(1 - k, 3));
+      g.strokeStyle = hexA(i === 1 ? sub : main, 0.8 * (1 - k));
+      g.lineWidth = (small ? 3 : 5) * (1 - k) + 1;
+      g.beginPath(); g.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2); g.stroke();
+    });
+    // 4. 星がはじけて、ゆっくり落ちる
+    const N = big ? 64 : 34;
+    for (let i = 0; i < N; i++) {
+      const h1 = Math.sin(i * 12.9898) * 43758.5453, h2 = Math.sin(i * 78.233) * 12345.678;
+      const a = (h1 - Math.floor(h1)) * Math.PI * 2, sp = 0.3 + 0.7 * (h2 - Math.floor(h2));
+      const out = 1 - Math.exp(-3.2 * e);
+      const x = cx + Math.cos(a) * sp * W * 0.42 * out;
+      const y = cy + Math.sin(a) * sp * H * 0.36 * out + 70 * e * e * (0.5 + sp);
+      const al = Math.min(1, e / 0.08) * Math.max(0, 1 - Math.max(0, e - 1.4) / 1.2);
+      if (al <= 0 || y > H + 20) continue;
+      const s = (small ? 4 : 6) * (0.6 + sp) * (1 + 0.25 * Math.sin(e * 9 + i));
+      g.fillStyle = hexA(i % 3 === 0 ? sub : i % 3 === 1 ? main : '#ffffff', al);
+      g.save(); g.translate(x, y); g.rotate(e * (1.5 + sp * 2) + i);
+      g.beginPath();
+      for (let j = 0; j < 10; j++) { const rr = j % 2 ? s * 0.42 : s, aa = (j / 10) * Math.PI * 2 - Math.PI / 2; g.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+      g.closePath(); g.fill(); g.restore();
+    }
+    // 5. 帯と文字
+    const bk = Math.min(1, e / 0.35), bh = small ? 74 : 104, bw = W * (1 - Math.pow(1 - bk, 3));
+    const bg = g.createLinearGradient(cx - bw / 2, 0, cx + bw / 2, 0);
+    bg.addColorStop(0, hexA(main, 0)); bg.addColorStop(0.2, hexA(main, 0.2)); bg.addColorStop(0.8, hexA(main, 0.2)); bg.addColorStop(1, hexA(main, 0));
+    g.fillStyle = bg; g.fillRect(cx - bw / 2, cy - bh / 2, bw, bh);
+    g.fillStyle = hexA(main, 0.9);
+    g.fillRect(cx - bw / 2, cy - bh / 2 - 1, bw, 2); g.fillRect(cx - bw / 2, cy + bh / 2 - 1, bw, 2);
+    const text = ap ? 'ALL PERFECT' : 'FULL COMBO';
+    const fs = small ? 30 : 48;
+    g.font = `900 ${fs}px "Orbitron", sans-serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const gap = fs * 0.28;
+    const ws = [...text].map((ch) => g.measureText(ch).width);
+    const total = ws.reduce((s, w) => s + w, 0) + gap * (ws.length - 1);
+    let x = cx - total / 2;
+    [...text].forEach((ch, i) => {
+      const w = ws[i];
+      const k = (e - 0.08 - i * 0.035) / 0.32;
+      if (k > 0 && ch !== ' ') {
+        const kk = Math.min(1, k);
+        // 弾む: 大きく出て、少し縮みすぎてから戻る
+        const sc = kk < 1 ? 1 + 1.6 * Math.pow(1 - kk, 2) - 0.12 * Math.sin(kk * Math.PI) : 1;
+        const ly = cy - (1 - kk) * 26;
+        g.save(); g.translate(x + w / 2, ly); g.scale(sc, sc);
+        g.globalAlpha = Math.min(1, kk * 1.8);
+        g.shadowColor = main; g.shadowBlur = 28;
+        g.fillStyle = '#fff'; g.fillText(ch, 0, 0);
+        g.shadowBlur = 0;
+        g.lineWidth = 1.5; g.strokeStyle = hexA(main, 0.9); g.strokeText(ch, 0, 0);
+        g.restore();
+      }
+      x += w + gap;
+    });
+    // 文字の上を光が横切る(AP は虹色)
+    const sw = (e - 0.55) / 0.6;
+    if (sw > 0 && sw < 1) {
+      g.save();
+      g.beginPath(); g.rect(cx - total / 2 - 10, cy - bh / 2, total + 20, bh); g.clip();
+      g.globalCompositeOperation = 'lighter';
+      const sx = cx - total / 2 - 60 + (total + 120) * sw;
+      const lg = g.createLinearGradient(sx - 50, 0, sx + 50, 0);
+      if (ap) { lg.addColorStop(0, 'rgba(255,90,200,0)'); lg.addColorStop(0.3, 'rgba(255,90,200,0.55)'); lg.addColorStop(0.5, 'rgba(255,255,160,0.8)'); lg.addColorStop(0.7, 'rgba(90,220,255,0.55)'); lg.addColorStop(1, 'rgba(90,220,255,0)'); }
+      else { lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.5, 'rgba(255,255,255,0.7)'); lg.addColorStop(1, 'rgba(255,255,255,0)'); }
+      g.fillStyle = lg;
+      g.transform(1, 0, -0.35, 1, cy * 0.35, 0);
+      g.fillRect(sx - 50, cy - bh / 2, 100, bh);
+      g.restore();
+    }
+    // 下の小さい字: コンボ数
+    const ck = (e - 0.6) / 0.3;
+    if (ck > 0) {
+      g.globalAlpha = Math.min(1, ck);
+      g.font = `700 ${small ? 13 : 17}px "Orbitron", sans-serif`;
+      g.fillStyle = hexA(main, 0.95);
+      g.fillText(`${this.maxCombo ?? this.combo ?? ''} COMBO${ap ? '  ・  NO GREAT, NO GOOD' : '  ・  NO MISS'}`, cx, cy + bh / 2 + (small ? 18 : 24));
+    }
+    g.restore();
   }
 
   // レーンの右に名札(上: クラス、下: 名前。右の細い列に「クラス」「名前」)。曲ファイルの nameTag: '5年3組'(名前はプレイヤー名)。1.102.0〜

@@ -1,4 +1,5 @@
 // 季節イベント(1.62.0〜): 春(3/20〜4/15)・夏(7/20〜8/31)・ハロウィン(10/15〜10/31)・クリスマス(12/1〜1/31)
+// 1.107.0〜: お正月(1/1〜1/7。三味線の曲の HARD・ノーツ「紅白」。お正月ガチャは mlidar_banners の newyear-YYYY)
 // 1.72.0〜: バレンタイン(2/1〜2/14。限定曲 Sweet Ribbon・ペアライブ)・七夕(7/1〜7/7。願いごとの短冊・EXTRA のスコアアタック)
 //  - 期間中はホームにお知らせと「イベント曲」のスコアアタック。曲はイベントIDから乱数で1曲(HARD)。ランキングは mlidar_scores の song = 'ev-<イベントID>'
 //  - 1回挑戦すると限定の着せ替えと、プロフィールの限定バッジ(サーバー mlidar_event_join。meta.events にイベントIDが残る)
@@ -16,6 +17,8 @@ export const SEASONS = {
   spring: { name: '春のさくらイベント', en: 'Spring Sakura Event', period: '3/20〜4/15', icon: '🌸', color: '#ff9ad5', skin: 'ノーツ「さくら」', from: [3, 20], to: [4, 15] },
   summer: { name: '夏の花火イベント', en: 'Summer Fireworks Event', period: '7/20〜8/31', icon: '🎆', color: '#ffb347', skin: '判定ライン「花火」', from: [7, 20], to: [8, 31] },
   halloween: { name: 'ハロウィンイベント', en: 'Halloween Event', period: '10/15〜10/31', icon: '🎃', color: '#ff8a2a', skin: 'ノーツ「パンプキン」', from: [10, 15], to: [10, 31] },
+  // お正月(1.107.0〜)。クリスマス(〜1/31)と重なるので先に置く(1/1〜1/7 はこちらが出る)
+  newyear: { name: 'お正月イベント', en: 'New Year Event', period: '1/1〜1/7', icon: '🎍', color: '#ffc23a', skin: 'ノーツ「紅白」', from: [1, 1], to: [1, 7], song: 'shamisen-storm', diff: 'hard' },
   xmas: { name: 'クリスマスイベント', en: 'Christmas Event', period: '12/1〜1/31', icon: '🎄', color: '#ff5a6e', skin: '判定ライン「ホーリーナイト」', from: [12, 1], to: [1, 31] },
   // song / diff: イベント曲を決めておく(ないときはイベントIDから乱数で1曲・HARD)
   valentine: { name: 'バレンタインイベント', en: "Valentine's Event", period: '2/1〜2/14', icon: '💝', color: '#ff7eb6', skin: 'ノーツ「チョコ」', from: [2, 1], to: [2, 14], song: 'sweet-ribbon', diff: 'hard' },
@@ -175,7 +178,12 @@ function startParticles(kind) {
       if (kind === 'halloween') { p.x += p.v * dt * 1.6; p.y += Math.sin(p.w * 2) * 14 * dt; if (p.x > W + 30) Object.assign(p, fresh(true), { x: -30 }); }
       else { p.y += p.v * dt; p.x += Math.sin(p.w) * 18 * dt; if (p.y > H + 20) Object.assign(p, fresh(false)); }
       g.save(); g.translate(p.x, p.y); g.globalAlpha = p.a;
-      if (kind === 'spring') { g.rotate(p.rot); g.fillStyle = '#ffc2df'; g.beginPath(); g.ellipse(0, 0, 6 * p.s, 3.2 * p.s, 0, 0, 6.28); g.fill(); }
+      if (kind === 'newyear') { // 金の粒と梅の花びら
+        g.rotate(p.rot);
+        if (p.s > 1.05) { g.fillStyle = '#ff8fae'; for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(Math.cos(j * 1.2566) * 3 * p.s, Math.sin(j * 1.2566) * 3 * p.s, 2.4 * p.s, 0, 6.28); g.fill(); } g.fillStyle = '#ffd25e'; g.beginPath(); g.arc(0, 0, 1.4 * p.s, 0, 6.28); g.fill(); }
+        else { g.fillStyle = '#ffd25e'; g.fillRect(-1.6 * p.s, -1.6 * p.s, 3.2 * p.s, 3.2 * p.s); }
+      }
+      else if (kind === 'spring') { g.rotate(p.rot); g.fillStyle = '#ffc2df'; g.beginPath(); g.ellipse(0, 0, 6 * p.s, 3.2 * p.s, 0, 0, 6.28); g.fill(); }
       else if (kind === 'valentine') { // ハート
         g.rotate(Math.sin(p.w) * 0.4); const z = 5 * p.s;
         g.fillStyle = p.s > 1.1 ? '#ff7eb6' : '#ffc2df';

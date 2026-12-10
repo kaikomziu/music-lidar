@@ -17,6 +17,7 @@ export const LOOK = {
   note_sakura: ['#ffc2df', '#fff0f6', '#fff0f6', '#ffc2df'],
   note_pumpkin: ['#ff8a2a', '#9b5cff', '#9b5cff', '#ff8a2a'],
   note_choco: ['#c8865a', '#ff8fbf', '#ff8fbf', '#c8865a'], // バレンタイン
+  note_kohaku: ['#ff3b4e', '#fff4ea', '#fff4ea', '#ff3b4e'], // お正月イベント(紅白)
   note_anniv: ['#ffd76a', '#5ef2ff', '#ff4fd8', '#ffd76a'], // 周年記念
   // 判定ライン [芯の色, 光の色]
   line_default: ['rgba(220,255,255,0.95)', '#7ff9ff'],

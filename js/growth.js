@@ -148,7 +148,7 @@ export function resultGrowth(res, result) {
   if (prev != null && rate > prev) parts.push(`<span class="g-up">レート ${prev.toFixed(2)} → <b>${rate.toFixed(2)}</b></span>`);
   if (res?.xp) {
     const se = res.state?.meta?.season;
-    parts.push(`<span>シーズン +${res.xp} XP${res.tier_up ? ` ・ <b class="g-up">${tierOf(se)}段に到達!</b>` : ''}</span>`);
+    parts.push(`<span>シーズン +${res.xp} XP${res.tier_up ? ` ・ <b class="g-up g-tierup">${tierOf(se)}段に到達!${tierOf(se) % 5 === 0 ? ' 🎁' : ''}</b>` : ''}</span>`);
   }
   if (res?.streak?.new) parts.push(`<span>🔥 連続 ${res.streak.days}日${res.streak.reward ? ` ・ <b class="g-up">ボーナス +${res.streak.reward} コイン</b>` : ''}</span>`);
   const t = titleOf(rate), pt = prev != null ? titleOf(prev) : t;
@@ -264,10 +264,13 @@ async function openHall() {
 // ---------------------------------------------------------------------------
 const XP_PER = 300, TIERS = 30;
 const tierOf = (se) => Math.min(TIERS, Math.floor((se?.xp || 0) / XP_PER));
-const unclaimed = (se) => { const t = tierOf(se); let n = 0; for (let i = 1; i <= t; i++) if (!(se?.claimed || []).includes(i)) n++; return n; };
-// サーバーの mlidar_season_reward と同じ
+// 30段のあとのボーナス段(1.107.0〜。サーバーの mlidar_season_claim と同じ: 300XPごとに◎100、50回まで)
+const BONUS_MAX = 50, BONUS_COINS = 100;
+const bonusOf = (se) => Math.min(BONUS_MAX, Math.max(0, Math.floor(((se?.xp || 0) - TIERS * XP_PER) / XP_PER)));
+const unclaimed = (se) => { const t = tierOf(se); let n = 0; for (let i = 1; i <= t; i++) if (!(se?.claimed || []).includes(i)) n++; return n + Math.max(0, bonusOf(se) - (se?.bonus || 0)); };
+// サーバーの mlidar_season_reward と同じ(1.107.0〜: 10・20段は着せ替え+◎900、30段は着せ替え+★4キャラ確定)
 const SEASON_SKINS = ['note_aurora', 'hit_petal', 'line_fire', 'tap_clap', 'hit_bubble', 'line_ice'];
-const rewardOf = (t) => (t % 5 === 0 ? { skin: SEASON_SKINS[t / 5 - 1] } : { coins: t % 5 === 4 ? 150 : t % 2 === 0 ? 100 : 60 });
+const rewardOf = (t) => (t % 5 === 0 ? { skin: SEASON_SKINS[t / 5 - 1], coins: t === 10 || t === 20 ? 900 : 0, unit4: t === 30 } : { coins: t % 5 === 4 ? 150 : t % 2 === 0 ? 100 : 60 });
 
 let passTab = 'season';
 let skinList = null;
@@ -295,25 +298,32 @@ function renderPass() {
     const [y, mo] = (s.meta?.season_id || '').split('-');
     const end = new Date(+y, +mo, 1);
     const days = Math.max(0, Math.ceil((end - Date.now()) / 864e5));
-    const inTier = tier >= TIERS ? XP_PER : (se.xp || 0) % XP_PER;
+    const bonus = bonusOf(se);
+    const inTier = tier >= TIERS ? (bonus >= BONUS_MAX ? XP_PER : (se.xp || 0) % XP_PER) : (se.xp || 0) % XP_PER;
+    const nextT = tier < TIERS ? tier + 1 : 0;
+    // 次の大きい報酬(5段ごと)
+    const nextBig = tier < TIERS ? Math.ceil((tier + 1) / 5) * 5 : 0;
     body.innerHTML = `<div class="ps-head hud">
         <div><small>SEASON ${y}.${mo}</small><b>${tier} <i>/ ${TIERS} 段</i></b><span class="muted small">シーズン終了まで あと${days}日(毎月1日に新しいシーズン)</span></div>
-        <div class="ps-bar"><i style="width:${(inTier / XP_PER) * 100}%"></i><span>${tier >= TIERS ? 'MAX!' : `次の段まで ${XP_PER - inTier} XP`}</span></div>
-        <button class="btn-glow" data-claim ${n ? '' : 'disabled'}>${n ? `報酬を ${n} 件まとめて受け取る` : '受け取れる報酬はありません'}</button>
+        <div class="ps-bar"><i style="width:${(inTier / XP_PER) * 100}%"></i><span>${tier >= TIERS ? (bonus >= BONUS_MAX ? 'ボーナスも MAX!' : `ボーナス段 ${bonus}/${BONUS_MAX} ・ 次まで ${XP_PER - inTier} XP`) : `次の段まで ${XP_PER - inTier} XP`}</span></div>
+        <button class="btn-glow${n ? ' ps-ready' : ''}" data-claim ${n ? '' : 'disabled'}>${n ? `報酬を ${n} 件まとめて受け取る` : '受け取れる報酬はありません'}</button>
       </div>
-      <p class="muted small">1曲遊ぶごとに XP(60〜140。スコアが高いほど・フルコンボ・難しい難易度ほど多め)。5段ごとにシーズン限定の着せ替え</p>
+      ${nextBig ? `<div class="ps-next hud"><small>NEXT REWARD</small><b>${nextBig}段</b><span>${nextBig === 30 ? '★4キャラ1体確定 + 着せ替え' : `着せ替え「${skinName(SEASON_SKINS[nextBig / 5 - 1])}」${nextBig === 10 || nextBig === 20 ? ' + ◎900' : ''}`}</span><em>あと ${((nextBig * XP_PER) - (se.xp || 0)).toLocaleString()} XP(${nextBig - tier}段)</em></div>` : ''}
+      <p class="muted small">1曲遊ぶごとに XP(60〜140。スコアが高いほど・フルコンボ・難しい難易度ほど多め)。5段ごとにシーズン限定の着せ替え、10・20段は ◎900 つき、30段は★4キャラ1体確定。30段のあとも 300XPごとにボーナス ◎${BONUS_COINS}(${BONUS_MAX}回まで)</p>
       <ol class="ps-tiers">${Array.from({ length: TIERS }, (_, i) => {
         const t = i + 1, rw = rewardOf(t), got = (se.claimed || []).includes(t), open = t <= tier;
         const owned = rw.skin && (s.meta?.skins || []).includes(rw.skin) && !got;
-        return `<li class="${got ? 'got' : open ? 'open' : ''}${rw.skin ? ' big' : ''}"><small>${t}</small>${rw.skin ? `<canvas width="96" height="40" data-sample="${rw.skin}"></canvas><b>${skinName(rw.skin)}</b><em>${KIND[rw.skin.split('_')[0]]}</em>${owned ? '<em>持っている → 200コイン</em>' : ''}` : `<b>◎${rw.coins}</b>`}${got ? '<i>✓</i>' : ''}</li>`;
-      }).join('')}</ol>`;
+        const cls = [got ? 'got' : open ? 'open' : '', rw.skin ? 'big' : '', rw.unit4 ? 'final' : '', t === nextT ? 'next' : ''].filter(Boolean).join(' ');
+        return `<li class="${cls}"><small>${t}</small>${rw.unit4 ? '<span class="ps-u4">★★★★</span><b>★4キャラ確定</b><em>+ 着せ替え「' + skinName(rw.skin) + '」</em>' : rw.skin ? `<canvas width="96" height="40" data-sample="${rw.skin}"></canvas><b>${skinName(rw.skin)}</b><em>${KIND[rw.skin.split('_')[0]]}${rw.coins ? ` + ◎${rw.coins}` : ''}</em>${owned ? '<em>持っている → 200コイン</em>' : ''}` : `<b>◎${rw.coins}</b>`}${got ? '<i>✓</i>' : ''}</li>`;
+      }).join('')}</ol>
+      ${tier >= TIERS ? `<div class="ps-bonus hud"><b>BONUS</b><span>${bonus} / ${BONUS_MAX} 段 ・ 受け取り済み ${se.bonus || 0}</span><div class="ps-bar"><i style="width:${(bonus / BONUS_MAX) * 100}%"></i></div></div>` : ''}`;
   } else {
     const owned = new Set(s.meta?.skins || []);
     const eq = { note: 'default', line: 'default', tap: 'default', hit: 'default', ...(s.meta?.equip || {}) };
     const list = skinList || [];
     body.innerHTML = KIND_ORDER.map((k) => `<section class="sk-group"><h3>${KIND[k]}</h3><ul class="sk-list">${[{ id: 'default', name: 'いつもの', price: 0, source: 'base' }, ...list.filter((x) => x.kind === k)].map((x) => {
       const has = x.id === 'default' || owned.has(x.id), on = eq[k] === x.id;
-      const how = has ? '' : x.source === 'shop' ? `<button class="btn-line small" data-buy="${x.id}">◎${x.price.toLocaleString()} で買う</button>` : `<span class="muted small">${x.source === 'season' ? 'シーズンパスの報酬' : x.source === 'event' ? ({ note_choco: 'バレンタインイベントに参加するともらえる', line_tanabata: '七夕イベントに参加するともらえる', line_newyear: 'お正月のおみくじで大吉を引くともらえる', note_anniv: '周年記念ウィークの記念プレゼント' }[x.id] || '季節イベントに参加するともらえる') : x.id === 'line_invite' ? '友だちを3人招待するともらえる' : x.id === 'note_crown' ? '友だちを10人招待するともらえる' : '友だち招待でもらえる'}</span>`;
+      const how = has ? '' : x.source === 'shop' ? `<button class="btn-line small" data-buy="${x.id}">◎${x.price.toLocaleString()} で買う</button>` : `<span class="muted small">${x.source === 'season' ? 'シーズンパスの報酬' : x.source === 'event' ? ({ note_choco: 'バレンタインイベントに参加するともらえる', line_tanabata: '七夕イベントに参加するともらえる', note_kohaku: 'お正月イベントに参加するともらえる', line_newyear: 'お正月のおみくじで大吉を引くともらえる', note_anniv: '周年記念ウィークの記念プレゼント' }[x.id] || '季節イベントに参加するともらえる') : x.id === 'line_invite' ? '友だちを3人招待するともらえる' : x.id === 'note_crown' ? '友だちを10人招待するともらえる' : '友だち招待でもらえる'}</span>`;
       return `<li class="${on ? 'on' : ''}${has ? '' : ' lock'}"><canvas width="120" height="48" data-sample="${x.id}" data-kind="${k}"></canvas><b>${ui.esc(x.name)}</b>
         ${has ? (on ? '<span class="sk-on">装備中</span>' : `<button class="btn-line small" data-equip="${x.id}" data-kind="${k}">装備する</button>`) : how}
         ${k === 'tap' ? `<button class="link-btn small" data-hear="${x.id}">試聴</button>` : ''}</li>`;
@@ -335,6 +345,8 @@ async function onPassClick(ev) {
       acc.applyState(r.state);
       const skins = r.rewards.filter((x) => x.skin).map((x) => `「${skinName(x.skin)}」`);
       ui.toast(`受け取りました: ◎${r.coins}${skins.length ? ' と着せ替え ' + skins.join('') : ''}`, 4000);
+      // 30段の★4キャラは、ガチャと同じ演出で見せる
+      if (r.unit) import('./meta.js').then((m) => m.showGiftGacha([r.unit])).catch((e) => console.warn(e));
     } else if (buy) {
       const x = skinList.find((k) => k.id === buy.dataset.buy);
       if (!confirm(`「${x.name}」(${KIND[x.kind]})を ◎${x.price.toLocaleString()} で買いますか?`)) return;

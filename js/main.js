@@ -39,6 +39,7 @@ import { initKeyConfig, render as renderKeys, apply as applyKeys } from './keyco
 import { initDan, openDan, bestDan, danName } from './dan.js';
 import { initEvent, eventActive, isXmasBonus, XMAS_BONUS_MUL } from './event.js';
 import { initSeason, seasonResult } from './season.js';
+import { initStory, openStory, storyResult } from './story.js';
 import { initSpecials } from './specials.js';
 import { initPoll, syncPollButton } from './poll.js';
 import { initExtras, renderDaily, dailyResult, drawJudgeGraph, setShareResult, courseFromUrl, playDaily } from './extras.js';
@@ -1148,7 +1149,7 @@ async function startGameInner(entry, d, custom, live, extra) {
   const isRetry = state === 'retry';
   // プレイオプション(デイリーチャレンジは決まった条件。チュートリアルはなし)
   const opts = extra?.daily ? extra.daily.opts : custom?.kind === 'tutorial' ? {} : custom?.kind === 'replay' ? { lane: custom.opts?.lane || 'normal', vis: 'none' } : { lane: settings.lane, vis: settings.vis };
-  const label = (custom ? (custom.label || (custom.kind === 'test' ? 'TEST PLAY' : `CUSTOM Lv${custom.level}`)) : `${extra?.daily ? 'DAILY ' : extra?.season ? 'EVENT ' : ''}${d.toUpperCase()} Lv${entry.levels[d]}`) + optTag(opts);
+  const label = (custom ? (custom.label || (custom.kind === 'test' ? 'TEST PLAY' : `CUSTOM Lv${custom.level}`)) : `${extra?.daily ? 'DAILY ' : extra?.season ? 'EVENT ' : extra?.story ? `STORY ${extra.story.id} ` : ''}${d.toUpperCase()} Lv${entry.levels[d]}`) + optTag(opts);
   showLoading({
     entry, title: custom ? custom.title : entry.title, sub: label,
     status: entry.buffer ? 'READY' : '音源を準備中…(初回のみ少しかかります)',
@@ -1325,6 +1326,9 @@ function onGameEnd(r) {
   $('r-daily').hidden = true;
   $('r-weekly').hidden = true;
   $('r-season').hidden = true;
+  if ($('r-story')) $('r-story').hidden = true;
+  const storyCur = () => state === 'result' && lastResult === r, storySt = playing.extra?.story;
+  if (storySt && !acc.isLoggedIn()) storyResult(storySt, r, storyCur);
   if (playing.extra?.season) seasonResult(playing.extra.season, r, () => state === 'result' && lastResult === r);
   $('r-growth').innerHTML = custom ? '' : resultGrowth(null, r); // ログイン中は記録を送ったあとに XP なども足して出し直す
   if (playing.extra?.daily) dailyResult(playing.extra.daily, r, () => state === 'result' && lastResult === r);
@@ -1353,6 +1357,7 @@ function onGameEnd(r) {
         (n ? ` ・ <button class="link-btn" data-nav-q>受け取れるクエストが ${n} 件</button>` : '');
       $('r-reward').querySelector('[data-nav-q]')?.addEventListener('click', () => { import('./meta.js').then((m) => m.openScreen('quest')); });
       $('r-growth').innerHTML = resultGrowth(res, r);
+      if (storySt) storyResult(storySt, r, storyCur); // サーバーの自己ベストが更新されてから
       if (entry.local) { on.innerHTML = '<p class="r-msg">読み込んだ曲はランキング対象外です。</p>'; return; }
       rankCache.delete(entry.id + '/' + d);
       const rows = await fetchRanking(entry.id, d, myRankId(), 10);
@@ -1675,6 +1680,7 @@ function closeModals() {
   overlay('tut-done', false);
   overlay('dan-result', false);
   overlay('course', false);
+  overlay('story', false);
   overlay('calib', false);
   closeGrowth();
   closeFriends();
@@ -1763,7 +1769,7 @@ const liveMenu = (() => {
     { card: 'btn-solo', key: '1' }, { card: 'btn-live', key: '2' }, { card: 'btn-match', key: '6' },
     { card: 'btn-daily', key: '4', sub: () => $('daily-info')?.querySelector('b')?.textContent || '' },
     { card: 'weekly-card', sub: () => ($('weekly-info')?.querySelector('small')?.textContent || '').split(' ・ ')[0] },
-    { card: 'btn-dan', key: '3' }, { card: 'btn-course', key: '5' }, { card: 'btn-diag' },
+    { card: 'btn-story', key: '7' }, { card: 'btn-dan', key: '3' }, { card: 'btn-course', key: '5' }, { card: 'btn-diag' },
   ];
   const menu = $('hl-menu');
   if (!menu) return { pick() {}, sync() {}, focus() {}, move() {} }; // 古いページ(作り直す前の画面ページ)では何もしない
@@ -1862,6 +1868,8 @@ initSeason({
   play: (entry, d, custom, live, extra) => startGame(entry, d, custom, live, extra),
   rankId: () => myRankId(), playerName: () => acc.getState()?.name || load('name', ''),
 });
+initStory({ entries, esc, toast, jacketURL, overlay, play: (entry, d, custom, live, extra) => startGame(entry, d, custom, live, extra) });
+$('btn-story')?.addEventListener('click', () => openStory());
 initSpecials({ esc, toast, openAccount, showGiftGacha }); // お正月おみくじ・周年記念ウィーク
 initMeta({ show: (n) => { stopPreview(); show(n); }, toast, back: () => goHome(), current: () => state });
 initMaker({

@@ -54,6 +54,18 @@ function halloweenDeco(rng) {
     <path d="M-3.5 0l1.5-2 1.5 2zM2 0l1.5-2 1.5 2zM-4 4q4 3 8 0" fill="#3a1c08" stroke="#3a1c08" stroke-width="0.8"/><path d="M0 -5q3-3 5-1" stroke="#5c8a2e" stroke-width="1.5" fill="none"/></g>`;
 }
 
+// お正月限定キャラの飾り(金の粒・梅の花・紅白の水引)。1.107.0〜
+function newyearDeco(rng) {
+  let dots = '';
+  for (let i = 0; i < 5; i++) {
+    const x = 8 + rng() * 84, y = 6 + rng() * 22, r = 0.8 + rng() * 1.4;
+    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="#ffd25e" opacity="0.9"/>`;
+  }
+  const ume = [0, 1, 2, 3, 4].map((i) => { const a = (i / 5) * Math.PI * 2 - Math.PI / 2; return `<circle cx="${(Math.cos(a) * 3.6).toFixed(2)}" cy="${(Math.sin(a) * 3.6).toFixed(2)}" r="3" fill="#ff6f91"/>`; }).join('');
+  return `${dots}<path d="M6 92q22-10 44 0t44 0" stroke="#ff3b4e" stroke-width="1.6" fill="none" opacity="0.8"/><path d="M6 95q22-10 44 0t44 0" stroke="#f5f5f5" stroke-width="1.6" fill="none" opacity="0.8"/>
+    <g transform="translate(80 80)">${ume}<circle r="2" fill="#ffd25e"/></g>`;
+}
+
 // クリスマス限定キャラの飾り(雪の結晶・ひいらぎ)
 function xmasDeco(rng) {
   let flakes = '';
@@ -69,8 +81,9 @@ export function unitIcon(u, size = 64) {
   if (!u) return '';
   const hw = String(u.banner || '').startsWith('halloween'); // ハロウィン限定
   const xm = String(u.banner || '').startsWith('xmas'); // クリスマス限定
+  const ny = String(u.banner || '').startsWith('newyear'); // お正月限定
   const c = RARITY_COLOR[u.rarity];
-  const k = hw ? '#ff8a1f' : xm ? '#ff3b4e' : KIND_COLOR[u.kind] || c;
+  const k = hw ? '#ff8a1f' : xm ? '#ff3b4e' : ny ? '#ffc23a' : KIND_COLOR[u.kind] || c;
   const rng = mulberry32(hashStr(u.id));
   const type = hashStr(u.id + 'shape') % 6;
   const id = 'u' + hashStr(u.id).toString(36);
@@ -221,7 +234,7 @@ export function unitIcon(u, size = 64) {
 
   return `<svg class="unit-icon r${R}" viewBox="0 0 100 100" width="${size}" height="${size}" aria-label="${u.name}">
     <defs>
-      <radialGradient id="${id}bg" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="${k}" stop-opacity="${R >= 4 ? 0.45 : 0.28}"/><stop offset="1" stop-color="${hw ? '#1c0830' : xm ? '#06180f' : '#05081a'}" stop-opacity="1"/></radialGradient>
+      <radialGradient id="${id}bg" cx="50%" cy="42%" r="70%"><stop offset="0" stop-color="${k}" stop-opacity="${R >= 4 ? 0.45 : 0.28}"/><stop offset="1" stop-color="${hw ? '#1c0830' : xm ? '#06180f' : ny ? '#2a0610' : '#05081a'}" stop-opacity="1"/></radialGradient>
       <linearGradient id="${id}b" x1="0" y1="0" x2="0.4" y2="1"><stop offset="0" stop-color="${c}" stop-opacity="0.55"/><stop offset="0.55" stop-color="${c}" stop-opacity="0.12"/><stop offset="1" stop-color="#05081a" stop-opacity="0.95"/></linearGradient>
       <linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef2ff"/><stop offset="0.35" stop-color="#ff4fd8"/><stop offset="0.7" stop-color="#ffd25e"/><stop offset="1" stop-color="#5ef2ff"/></linearGradient>
       <filter id="${id}g" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
@@ -232,7 +245,7 @@ export function unitIcon(u, size = 64) {
     ${sparks}
     <g fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">${wings}${crown}${SPECIAL[u.id] || bodies[type]}</g>
     <g fill="${k}" stroke="${k}">${EMBLEM[u.kind]}</g>
-    ${hw ? halloweenDeco(rng) : ''}${xm ? xmasDeco(rng) : ''}
+    ${hw ? halloweenDeco(rng) : ''}${xm ? xmasDeco(rng) : ''}${ny ? newyearDeco(rng) : ''}
     ${inner}
     <rect x="1" y="1" width="98" height="98" rx="14" fill="none" stroke="${frameStroke}" stroke-width="${frameW}" stroke-opacity="${R >= 2 ? 0.95 : 0.6}"/>
     ${gems}

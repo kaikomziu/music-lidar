@@ -132,6 +132,20 @@ export function createGachaSfx() {
       tone(c, out, { type: 'sine', f0: 200, f1: 40, d: 0.8, v: 0.55 });
       [72, 79, 84, 88, 91].forEach((m, i) => tone(c, out, { type: 'sawtooth', f0: NOTE(m), t: 0.02 + i * 0.03, a: 0.01, d: 0.6, v: 0.035 }));
     },
+    // FULL COMBO / ALL PERFECT(game.js から。1.107.0〜): ドン + 上がっていくファンファーレ + きらきら。AP はもう1段高く
+    finish(ap) {
+      tone(c, out, { type: 'sine', f0: 170, f1: 45, d: 0.6, v: 0.5 });
+      hiss(c, out, { d: 0.6, v: 0.1, f0: 2500, f1: 9000, q: 1.2 });
+      const seq = ap ? [[72, 0], [76, 0.08], [79, 0.16], [84, 0.24], [88, 0.36], [91, 0.48]] : [[67, 0], [72, 0.09], [76, 0.18], [79, 0.3]];
+      const last = seq[seq.length - 1][1];
+      seq.forEach(([m, t]) => {
+        const long = t === last;
+        tone(c, out, { type: 'sawtooth', f0: NOTE(m), t, a: 0.01, d: long ? 1.3 : 0.16, v: 0.045 });
+        tone(c, out, { type: 'triangle', f0: NOTE(m), t, a: 0.01, d: long ? 1.5 : 0.2, v: 0.08 });
+        if (long) tone(c, out, { type: 'triangle', f0: NOTE(m - 12), t, a: 0.02, d: 1.5, v: 0.06 });
+      });
+      sparkle(c, out, { t: last, n: ap ? 26 : 14, span: ap ? 1.4 : 0.9, base: 2000 });
+    },
     done() { [84, 88, 91, 96].forEach((m, i) => tone(c, out, { type: 'sine', f0: NOTE(m), t: i * 0.06, d: 0.5, v: 0.05 })); },
     stop() { stopRiser(); },
     destroy() { stopRiser(0.1); setTimeout(() => { try { out.disconnect(); } catch { /* noop */ } }, 3000); },

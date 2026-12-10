@@ -4,7 +4,7 @@
 
 - **書いていないことが必要になったら、コードを読んでこのファイルに追記する。** 仕組みを変えたら、同じコミットでここも直す
 - コードと食い違っていたら、コードが正しい。気づいたらここを直す
-- 最終更新: 2026-12-10(1.107.0 時点)
+- 最終更新: 2026-12-10(1.108.0 時点)
 
 ---
 
@@ -60,6 +60,7 @@
 | `supabase/functions/mlidar-daily/` | Edge Function(Daily.co の SFU 部屋を発行。今は使っていない) |
 | `supabase/functions/mlidar-audio/` | Edge Function(譜面メーカーで管理者が選んだ音声の置き場所を発行・確認・削除。下の「自分で選んだ音声」) |
 | `tools/` | `release.py`(公開前に必ず実行)、`build-pages.mjs`、`collections.mjs`、`export.py` / `export.html`(mp3・mp4 書き出し)、`scramble_audio.py`、`promo.py` / `promo.html` / `promo-plan.json`(TikTok などの宣伝動画。下の「宣伝動画」)、`og.html`(曲ごとの共有画像。受け取って保存するローカルサーバー `og_save_server.py` と一緒に使う。手順はファイルの先頭)、`make_zh_hant.py`(繁体字の辞書を簡体字から作る) |
+| `v/` | **昔のバージョン**(1.108.0〜。https://music-lidar.com/v/)。`python tools/old_versions.py` が git の履歴から `v/<版>/` を書き出し、一覧 `v/index.html`(ひな形 `tools/old_versions.html`)も作る。**`v/<版>/` と `v/index.html` は直接編集しない**。載せる版はスクリプト先頭の `VERSIONS`(版・コミット・見出し・説明)。曲ページ・まとめ・音源・道具・管理者ページは書き出さない。どの HTML にも先頭に `v/shim.js`(手書き)を差し込み、localStorage / sessionStorage / IndexedDB / Cache を `mlidar-old:<版>:` の名前で分ける・Supabase などへの通信を止める(ゲスト専用)・Service Worker を登録も一覧もさせない・`audio/` `video/` を中身が同じ今のファイル(なければ `v/media/<hash>`)へ振り向ける・上に「昔のバージョン」の帯を出す。`noindex` を付け、manifest と canonical は外す。**`audio/` `video/` の中身を差し替えたら `tools/old_versions.py` をもう一度実行する**(古い中身が `v/media` に入る)。最新版の更新履歴のウィンドウに `/v/` へのリンク(`a.cl-old`) |
 | `AI_GUIDE.md` | ほかの仕組みが自動で作るメモ。**コミットしない** |
 
 ---

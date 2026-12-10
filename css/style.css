@@ -2704,3 +2704,5 @@ body.touch .hl-mi em { display: none; }
   .st-node button { grid-template-columns: 36px 44px 1fr; gap: 8px; }
   .st-node img, .st-q { width: 44px; height: 44px; }
 }
+/* 更新履歴 → 昔のバージョン(/v/) */
+a.cl-old { text-decoration: none; display: inline-flex; align-items: center; margin-right: auto; }

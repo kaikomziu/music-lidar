@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<!-- 昔のバージョンの一覧ページのひな形。tools/old_versions.py が v/index.html を作る(v/index.html は直接編集しない) -->
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>昔のバージョンで遊ぶ｜MUSIC LiDAR</title>
+<meta name="description" content="MUSIC LiDAR の昔のバージョンを、そのままブラウザで遊べます。公開した日の最初の版から、デザインが違っていたころの版まで。">
+<link rel="canonical" href="https://music-lidar.com/v/">
+<meta property="og:title" content="昔のバージョンで遊ぶ｜MUSIC LiDAR">
+<meta property="og:description" content="MUSIC LiDAR の昔のバージョンを、そのままブラウザで遊べます。">
+<meta property="og:image" content="https://music-lidar.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root { --bg: #05060d; --line: rgba(110, 140, 255, .28); --accent: #7ff9ff; --gold: #ffd25e; --muted: #8b93b8; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(ellipse at 50% -10%, #12204a 0, var(--bg) 60%); color: #e8ecff;
+    font: 15px/1.7 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  .ov-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .ov-top a { color: var(--accent); text-decoration: none; font-weight: 700; }
+  .ov-label { font: 700 12px ui-monospace, monospace; letter-spacing: 3px; color: var(--accent); }
+  h1 { margin: 6px 0 10px; font-size: clamp(26px, 5vw, 38px); letter-spacing: 1px; text-shadow: 0 0 22px rgba(127, 249, 255, .35); }
+  .ov-lead { color: #cdd4f5; margin: 0 0 18px; }
+  .ov-note { border: 1px solid rgba(255, 210, 94, .45); background: rgba(255, 210, 94, .07); border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #ffe7a8; margin-bottom: 26px; }
+  .ov-note ul { margin: 4px 0 0; padding-left: 1.2em; }
+  .ov-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .ov-card a { position: relative; display: flex; flex-direction: column; gap: 4px; height: 100%; padding: 16px 18px 14px; border: 1px solid var(--line);
+    background: linear-gradient(160deg, rgba(20, 30, 70, .55), rgba(5, 6, 13, .7)); color: inherit; text-decoration: none;
+    clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); transition: transform .15s, border-color .15s, box-shadow .15s; }
+  .ov-card a:hover, .ov-card a:focus-visible { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 18px rgba(127, 249, 255, .2); outline: none; }
+  .ov-ver { font: 800 22px ui-monospace, monospace; color: var(--accent); }
+  .ov-date { position: absolute; top: 18px; right: 20px; font-size: 12px; color: var(--muted); }
+  .ov-card b { font-size: 16px; }
+  .ov-desc { font-size: 13px; color: #b9c1e6; flex: 1; }
+  .ov-go { align-self: flex-end; font-weight: 800; color: var(--gold); font-size: 13px; margin-top: 6px; }
+  .ov-latest a { border-color: rgba(255, 210, 94, .5); }
+  .ov-latest .ov-ver { color: var(--gold); }
+  footer { margin-top: 36px; font-size: 12px; color: var(--muted); text-align: center; }
+  footer a { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <div class="ov-top"><span class="ov-label">ARCHIVE</span><a href="/">← 最新版で遊ぶ</a></div>
+  <h1>昔のバージョンで遊ぶ</h1>
+  <p class="ov-lead">MUSIC LiDAR は 2026年10月17日に公開してから、毎日のように変わってきました。そのときどきの版を、当時のままブラウザで遊べます。</p>
+  <div class="ov-note">昔のバージョンについて
+    <ul>
+      <li>ゲストとして遊ぶだけです。スコアの記録・ランキング・ログイン・みんなでライブは使えません</li>
+      <li>今のセーブや設定には触れません(版ごとに別の場所に保存します)</li>
+      <li>当時の不具合もそのまま残っています</li>
+    </ul>
+  </div>
+  <ol class="ov-list">
+    <li class="ov-card ov-latest"><a href="/">
+      <span class="ov-ver">v1.108.0</span><span class="ov-date">いま</span>
+      <b>最新版</b><span class="ov-desc">いちばん新しい MUSIC LiDAR。記録・ランキング・ガチャ・ストーリーなど全部入り</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.106.0/">
+      <span class="ov-ver">v1.106.0</span><span class="ov-date">2026-12-05</span>
+      <b>ストーリーの前</b><span class="ov-desc">ガチャの派手な演出と「逆転昇格」が入った版。ストーリーモードの1つ前</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.94.0/">
+      <span class="ov-ver">v1.94.0</span><span class="ov-date">2026-11-26</span>
+      <b>幻のオーロラガラス</b><span class="ov-desc">全部をすりガラスのデザインにして、2日後に元に戻した版。ここでしか見られません</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.89.0/">
+      <span class="ov-ver">v1.89.0</span><span class="ov-date">2026-11-24</span>
+      <b>昔のデザインの最後</b><span class="ov-desc">タイトル画面やリザルトを作り直す前の、最後の版。EXTRA・INFERNO・練習モード・オートプレイ入り</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.61.0/">
+      <span class="ov-ver">v1.61.0</span><span class="ov-date">2026-11-19</span>
+      <b>全曲にMV</b><span class="ov-desc">全曲に特製MVがついた版。デイリーチャレンジ・クリスマスイベント・フレンドもこのころ</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.40.0/">
+      <span class="ov-ver">v1.40.0</span><span class="ov-date">2026-10-24</span>
+      <b>最初のアカウントの最後</b><span class="ov-desc">名前とパスワードの昔のアカウントだった最後の版。段位道場・お気に入りが入っています</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.30.0/">
+      <span class="ov-ver">v1.30.0</span><span class="ov-date">2026-10-22</span>
+      <b>ついに100曲</b><span class="ov-desc">内蔵曲が100曲に。きくだけモード・チュートリアル・ハロウィンガチャもこのころ</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.19.0/">
+      <span class="ov-ver">v1.19.0</span><span class="ov-date">2026-10-20</span>
+      <b>ホーム画面ができた</b><span class="ov-desc">タイトルの次にモードを選ぶホーム画面と「みんなでライブ」が入った版。曲は16曲</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.9.0/">
+      <span class="ov-ver">v1.9.0</span><span class="ov-date">2026-10-17</span>
+      <b>公開初日の完成形</b><span class="ov-desc">1日でキャラガチャ・編成・譜面メーカー・ギミック・ジャケットまで入った、初日の夜の姿</span><span class="ov-go">遊ぶ ▶</span></a></li>
+    <li class="ov-card"><a href="/v/1.0.0/">
+      <span class="ov-ver">v1.0.0</span><span class="ov-date">2026-10-17</span>
+      <b>はじまりの版</b><span class="ov-desc">公開した日の最初の版。内蔵曲は3曲だけ。キャラもガチャもまだありません</span><span class="ov-go">遊ぶ ▶</span></a></li>
+  </ol>
+  <footer>MUSIC LiDAR ・ 制作: かるわか ・ <a href="/changelog/">更新履歴</a></footer>
+</main>
+</body>
+</html>

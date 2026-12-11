@@ -52,9 +52,31 @@ code { background: rgba(0, 0, 0, 0.4); border-radius: 4px; padding: 1px 5px; fon
 .toc { font-size: 14px; }
 .date { color: var(--muted); font-size: 12px; }
 .en { margin-top: 64px; padding-top: 8px; border-top: 2px solid var(--line); }
+/* ほかの作者さんの曲(作者ごと・収益化の可否ごとの表) */
+.sum { margin: 10px 0 4px; } .sum ul { margin: 0; }
+.tier { margin-top: 26px; } h4.tier { margin: 22px 0 8px; font-size: 15px; }
+.ok-tier { color: #9dff4f; } .ng-tier { color: #ff8aa8; } .wait-tier { color: #ffd25e; }
+table.credits td { vertical-align: top; }
+table.credits td:first-child { white-space: nowrap; font-weight: 700; }
+table.credits td:nth-child(2) { min-width: 200px; }
+table.credits td:nth-child(3) { min-width: 220px; }
+table.credits code { display: inline-block; white-space: normal; word-break: break-all; user-select: all; }
+table.credits small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.sg { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; background: rgba(94, 242, 255, 0.06); }
+.note { font-size: 13px; color: var(--muted); }
+@media (max-width: 640px) {
+  table.credits, table.credits tbody, table.credits tr, table.credits td { display: block; width: 100%; min-width: 0 !important; }
+  table.credits tr:first-child { display: none; }
+  table.credits tr { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  table.credits td { border: 0 !important; padding: 3px 0 !important; white-space: normal !important; }
+  table.credits td:first-child { font-size: 15px; }
+  table.credits td:nth-child(3)::before { content: 'クレジット: '; color: var(--muted); font-size: 12px; }
+  table.credits td:nth-child(4) { font-size: 12px; color: var(--muted); }
+  .en table.credits td:nth-child(3)::before { content: 'Credit: '; }
+}
 </style>
-<link rel="stylesheet" href="css/pages.css?v=20261210195318">
-<script src="js/page-nav.js?v=20261210195318" defer></script>
+<link rel="stylesheet" href="css/pages.css?v=20261211225227">
+<script src="js/page-nav.js?v=20261211225227" defer></script>
 </head>
 <body>
 <div class="wrap">
@@ -67,7 +89,7 @@ code { background: rgba(0, 0, 0, 0.4); border-radius: 4px; padding: 1px 5px; fon
   <div class="box">
     <p class="big">MUSIC LiDAR の実況・配信・動画投稿は、連絡なしで自由にどうぞ。</p>
     <p>個人・法人を問わず、どのサイトでも大丈夫です。オリジナル曲(ほとんどの曲)は<strong>収益化もOK</strong>です。<br>
-    ほかの作者さんの曲が16曲あり、それぞれのルールに従ってください(<a href="#songs">下の表</a>)。</p>
+    ほかの作者さんの曲が38曲あり、作者さんごとのルールに従ってください(<a href="#songs">下の表</a>)。</p>
   </div>
 
   <h2>やっていいこと</h2>
@@ -90,45 +112,44 @@ code { background: rgba(0, 0, 0, 0.4); border-radius: 4px; padding: 1px 5px; fon
     <li>ほかのプレイヤーへの嫌がらせ、配信サイトのルールや法律に反すること</li>
   </ul>
 
-  <h2 id="songs">ほかの作者さんの曲(16曲)</h2>
-  <p>次の曲は、ほかの作者さんの曲を、許可やライセンスのもとで使わせてもらっています。<strong>収益化している配信・動画では、INMU KING・SUMMER TRIANGLE・水の追憶・GHOST・GHOST (2020 Halloween+++++++++ VIP)・Crying Red・暮らし泳ぐ・飛行白書・僕たちの旅とエピローグ。の9曲は遊ばないでください。</strong>ほかの7曲は、クレジットを書けば収益化してもOKです。収益化していなければ、クレジットを書けば16曲とも遊んでOKです。<br>
-  選曲画面で作者名(クレジット)が出ている曲が、ほかの作者さんの曲です。それ以外の曲は、すべてオリジナル曲です。オリジナル曲をゲーム実況以外(動画の BGM・自分の作品・アレンジなど)に使うときは、<a href="music-guidelines.html">オリジナル曲の使用ガイドライン</a>を見てください。</p>
-  <div class="table-wrap"><table>
-    <tr><th>曲名</th><th>作者</th><th>収益化なし</th><th>収益化あり</th></tr>
-    <tr><td>シャイニングスター</td><td><a href="https://maou.audio/" rel="noopener">魔王魂</a></td><td>OK(クレジット必須)</td><td>OK(クレジット必須)<br><small>魔王魂の利用規約に従ってください</small></td></tr>
-    <tr><td>INMU KING(動画MVを含む)</td><td>YAJU-MC(やじゅまん)<br><a href="https://commons.nicovideo.jp/works/nc499430" rel="noopener">ニコニ・コモンズ nc499430</a></td><td>OK(クレジット必須)<br><small>ニコニコ動画では、親作品に nc499430 を登録してください</small></td><td>×</td></tr>
-    <tr><td>SUMMER TRIANGLE</td><td>しゃろう(<a href="https://opentracks.com/" rel="noopener">OpenTracks</a>)</td><td>OK(クレジット必須)</td><td>×</td></tr>
-    <tr><td>Hydrangea</td><td>全て蝶々の所為です。<br><a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="noopener">CC BY 4.0</a></td><td>OK(クレジット必須)</td><td>OK(クレジット必須)</td></tr>
-    <tr><td>蒼</td><td>全て蝶々の所為です。<br><a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="noopener">CC BY 4.0</a></td><td>OK(クレジット必須)</td><td>OK(クレジット必須)</td></tr>
-    <tr><td>水の追憶</td><td>ああああ</td><td>OK(クレジット必須)</td><td>×<br><small>収益化には作者さんへの連絡が必要なため</small></td></tr>
-    <tr><td>僕たちの旅とエピローグ。</td><td>ああああ</td><td>OK(クレジット必須)</td><td>×<br><small>収益化には作者さんへの連絡が必要なため</small></td></tr>
-    <tr><td>GHOST<br>GHOST (2020 Halloween+++++++++ VIP)</td><td>かめりあ(Camellia)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用の許可をいただいている曲のため</small></td></tr>
-    <tr><td>Crying Red</td><td><a href="https://youtu.be/PWKgh4ZqHTg" rel="noopener">御箸ねくらぁ。</a></td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>blue rain<br>blue fire<br>myslee<br>no hand<br>anti natalism<br>special life<br>hand<br>last narration<br>curtain call</td><td>御箸ねくらぁ。</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用の許可をいただいている曲のため</small></td></tr>
-    <tr><td>暮らし泳ぐ</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>飛行白書</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>時間旅行</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>日々の映画</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>動きだす他人</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>標めいた、</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>うつせみ</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>雷と蜃気楼</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>スノウスカイライン</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a>(歌:音街ウナ)</td><td>OK(クレジット必須)</td><td>×<br><small>ゲームでの使用が認められている曲のため</small></td></tr>
-    <tr><td>A new world with form</td><td>Patençial公式</td><td>OK(クレジット必須)</td><td>OK(クレジット必須)<br><small>作者さんの許可を得て、ゲーム実況・配信の収益化もOK</small></td></tr>
-    <tr><td>Crown Of The Spire</td><td>Patençial公式</td><td>OK(クレジット必須)</td><td>OK(クレジット必須)<br><small>作者さんの許可を得て、ゲーム実況・配信の収益化もOK</small></td></tr>
-    <tr><td>Sanctilia</td><td><a href="https://peritune.com/blog/2026/11/15/sanctilia/" rel="noopener">PeriTune</a></td><td>OK(クレジットは任意。書いてもらえるとうれしいです)</td><td>OK<br><small>PeriTune の規約で、ゲーム・配信を問わず使えます。YouTube の自動検出で申し立てが来たら、PeriTune の曲だと「異議申し立て」してください</small></td></tr>
-    <tr><td>しう</td><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td>OK(クレジット必須)</td><td>OK(クレジット必須)<br><small>作者さんの許可を得て、ゲーム実況・配信の収益化もOK</small></td></tr>
-    <tr><td>ホワイトハッピー</td><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td>OK(クレジット必須)</td><td>OK(クレジット必須)<br><small>作者さんの許可を得て、ゲーム実況・配信の収益化もOK</small></td></tr>
-    <tr><td>ニャン</td><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td>OK(クレジット必須)</td><td>OK(クレジット必須)<br><small>作者さんの許可を得て、ゲーム実況・配信の収益化もOK</small></td></tr>
-    <tr><td>スーパーライフル☆<br>そういう時に悪いインプットアウトプットしないで!!<br>じめときしふぇねちるあみん</td><td><a href="https://www.youtube.com/@Centipede630" rel="noopener">Centipede630 Kosai</a><br><small>歌:初音ミク(スーパーライフル☆)・天泣ツネキ</small></td><td>OK(クレジット必須)</td><td>×<br><small>作者さんの指定で、収益化はなし</small></td></tr>
-    <tr><td>夏休み。それはとても憂鬱なこと</td><td><a href="https://www.youtube.com/@Zentoyo104hanbun" rel="noopener">前頭葉まだ半分</a></td><td>作者さんに確認中</td><td>×<br><small>作者さんに確認中のため、いまは収益化なしでお願いします</small></td></tr>
+  <h2 id="songs">ほかの作者さんの曲(38曲)</h2>
+  <p>選曲画面で作者名(クレジット)が出ている曲は、ほかの作者さんの曲を、許可やライセンスのもとで使わせてもらっています。それ以外の曲は、すべてオリジナル曲です。ほかの作者さんの曲は、<strong>作者さんごとにルールが違います</strong>。</p>
+  <div class="box sum">
+    <ul class="ok">
+      <li><strong>収益化していない</strong>配信・動画: クレジットを書けば、ほぼ全曲遊んでOK(「夏休み。それはとても憂鬱なこと」だけは作者さんに確認中)</li>
+      <li><strong>収益化している</strong>配信・動画: 下の「収益化してもOK」の<strong>9曲だけ</strong>遊んでOK。ほかの曲は遊ばないでください</li>
+    </ul>
+  </div>
+
+  <h3 class="tier ok-tier">収益化してもOK(5組・9曲)</h3>
+  <div class="table-wrap"><table class="credits">
+    <tr><th>作者</th><th>曲</th><th>クレジットの書き方</th><th>メモ</th></tr>
+    <tr><td><a href="https://maou.audio/" rel="noopener">魔王魂</a></td><td><span class="sg">シャイニングスター</span></td><td><code>音楽:魔王魂</code></td><td>魔王魂の利用規約に従ってください</td></tr>
+    <tr><td>全て蝶々の所為です。</td><td><span class="sg">Hydrangea</span><span class="sg">蒼</span></td><td><code>音楽:全て蝶々の所為です。「曲名」(CC BY 4.0)</code></td><td><a href="https://creativecommons.org/licenses/by/4.0/deed.ja" rel="noopener">CC BY 4.0</a></td></tr>
+    <tr><td>Patençial公式</td><td><span class="sg">A new world with form</span><span class="sg">Crown Of The Spire</span></td><td><code>音楽:Patençial公式「曲名」</code></td><td>作者さんの許可を得て、ゲーム実況・配信の収益化もOK</td></tr>
+    <tr><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td><span class="sg">しう</span><span class="sg">ホワイトハッピー</span><span class="sg">ニャン</span></td><td><code>音楽：MARETU</code><br><small>リンク: https://www.youtube.com/@MARETUch</small></td><td>作者さんの許可を得て、ゲーム実況・配信の収益化もOK</td></tr>
+    <tr><td><a href="https://peritune.com/blog/2026/11/15/sanctilia/" rel="noopener">PeriTune</a></td><td><span class="sg">Sanctilia</span></td><td><code>音楽:PeriTune「Sanctilia」</code><br><small>クレジットは任意(書いてもらえるとうれしいです)</small></td><td>PeriTune の規約で、ゲーム・配信を問わず使えます。YouTube の自動検出で申し立てが来たら、PeriTune の曲だと「異議申し立て」してください</td></tr>
   </table></div>
-  <p>クレジットの例: <code>音楽:魔王魂</code> / <code>音楽:YAJU-MC「INMU KING」 ニコニ・コモンズ nc499430</code> / <code>音楽:しゃろう「SUMMER TRIANGLE」(OpenTracks)</code> / <code>音楽:ああああ「水の追憶」</code> / <code>音楽:ああああ「僕たちの旅とエピローグ。」</code> / <code>音楽:全て蝶々の所為です。「Hydrangea」(CC BY 4.0)</code> / <code>音楽:全て蝶々の所為です。「蒼」(CC BY 4.0)</code> / <code>音楽:かめりあ(Camellia)「GHOST」</code> / <code>音楽:御箸ねくらぁ。「Crying Red」</code> / <code>音楽:御箸ねくらぁ。「curtain call」</code>(ほかの劇用BGMも同じ形で曲名を入れる) / <code>音楽:ナツメダ ユキ「暮らし泳ぐ」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「飛行白書」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「時間旅行」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「日々の映画」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「動きだす他人」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「標めいた、」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「うつせみ」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「雷と蜃気楼」(歌:音街ウナ)</code> / <code>音楽:ナツメダ ユキ「スノウスカイライン」(歌:音街ウナ)</code></p>
-  <p>「A new world with form」のクレジット例: <code>音楽:Patençial公式「A new world with form」</code> / 「Crown Of The Spire」: <code>音楽:Patençial公式「Crown Of The Spire」</code></p>
-  <p>「Sanctilia」のクレジット例(任意): <code>音楽:PeriTune「Sanctilia」</code></p>
-  <p>Centipede630 Kosai さんの曲のクレジット例: <code>音楽:Centipede630 Kosai「スーパーライフル☆」(歌:初音ミク)</code> / <code>音楽:Centipede630 Kosai「そういう時に悪いインプットアウトプットしないで!!」(歌:天泣ツネキ)</code> / <code>音楽:Centipede630 Kosai「じめときしふぇねちるあみん」(歌:天泣ツネキ)</code>(リンク: <a href="https://www.youtube.com/@Centipede630" rel="noopener">https://www.youtube.com/@Centipede630</a>)</p>
-  <p>「夏休み。それはとても憂鬱なこと」のクレジット例: <code>音楽:前頭葉まだ半分「夏休み。それはとても憂鬱なこと」</code>(リンク: <a href="https://www.youtube.com/@Zentoyo104hanbun" rel="noopener">https://www.youtube.com/@Zentoyo104hanbun</a>)</p>
-  <p>「しう」「ホワイトハッピー」「ニャン」のクレジット: <code>音楽：MARETU</code>(リンク: <a href="https://www.youtube.com/@MARETUch" rel="noopener">https://www.youtube.com/@MARETUch</a>)</p>
+
+  <h3 class="tier ng-tier">収益化はNG(7組・28曲)</h3>
+  <p>収益化していない配信・動画なら、クレジットを書けば遊んでOKです。</p>
+  <div class="table-wrap"><table class="credits">
+    <tr><th>作者</th><th>曲</th><th>クレジットの書き方</th><th>メモ</th></tr>
+    <tr><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">ナツメダ ユキ</a><br><small>歌:音街ウナ</small></td><td><span class="sg">暮らし泳ぐ</span><span class="sg">飛行白書</span><span class="sg">時間旅行</span><span class="sg">日々の映画</span><span class="sg">動きだす他人</span><span class="sg">標めいた、</span><span class="sg">うつせみ</span><span class="sg">雷と蜃気楼</span><span class="sg">スノウスカイライン</span></td><td><code>音楽:ナツメダ ユキ「曲名」(歌:音街ウナ)</code></td><td>ゲームでの使用が認められている曲のため</td></tr>
+    <tr><td>御箸ねくらぁ。</td><td><span class="sg">Crying Red</span><span class="sg">blue rain</span><span class="sg">blue fire</span><span class="sg">myslee</span><span class="sg">no hand</span><span class="sg">anti natalism</span><span class="sg">special life</span><span class="sg">hand</span><span class="sg">last narration</span><span class="sg">curtain call</span></td><td><code>音楽:御箸ねくらぁ。「曲名」</code></td><td>ゲームでの使用の許可をいただいている曲のため(<a href="https://youtu.be/PWKgh4ZqHTg" rel="noopener">Crying Red</a>)</td></tr>
+    <tr><td><a href="https://www.youtube.com/@Centipede630" rel="noopener">Centipede630 Kosai</a></td><td><span class="sg">スーパーライフル☆</span><span class="sg">そういう時に悪いインプットアウトプットしないで!!</span><span class="sg">じめときしふぇねちるあみん</span></td><td><code>音楽:Centipede630 Kosai「曲名」(歌:天泣ツネキ)</code><br><small>スーパーライフル☆ だけは (歌:初音ミク)。リンク: https://www.youtube.com/@Centipede630</small></td><td>作者さんの指定で、収益化はなし</td></tr>
+    <tr><td>かめりあ(Camellia)</td><td><span class="sg">GHOST</span><span class="sg">GHOST (2020 Halloween+++++++++ VIP)</span></td><td><code>音楽:かめりあ(Camellia)「曲名」</code></td><td>ゲームでの使用の許可をいただいている曲のため</td></tr>
+    <tr><td>ああああ</td><td><span class="sg">水の追憶</span><span class="sg">僕たちの旅とエピローグ。</span></td><td><code>音楽:ああああ「曲名」</code></td><td>収益化には作者さんへの連絡が必要なため</td></tr>
+    <tr><td>YAJU-MC(やじゅまん)</td><td><span class="sg">INMU KING</span><br><small>動画MVを含む</small></td><td><code>音楽:YAJU-MC「INMU KING」 ニコニ・コモンズ nc499430</code></td><td>ニコニコ動画では、親作品に <a href="https://commons.nicovideo.jp/works/nc499430" rel="noopener">nc499430</a> を登録してください</td></tr>
+    <tr><td>しゃろう</td><td><span class="sg">SUMMER TRIANGLE</span></td><td><code>音楽:しゃろう「SUMMER TRIANGLE」(OpenTracks)</code></td><td><a href="https://opentracks.com/" rel="noopener">OpenTracks</a> の曲</td></tr>
+  </table></div>
+
+  <h3 class="tier wait-tier">作者さんに確認中(1組・1曲)</h3>
+  <div class="table-wrap"><table class="credits">
+    <tr><th>作者</th><th>曲</th><th>クレジットの書き方</th><th>メモ</th></tr>
+    <tr><td><a href="https://www.youtube.com/@Zentoyo104hanbun" rel="noopener">前頭葉まだ半分</a></td><td><span class="sg">夏休み。それはとても憂鬱なこと</span></td><td><code>音楽:前頭葉まだ半分「夏休み。それはとても憂鬱なこと」</code><br><small>リンク: https://www.youtube.com/@Zentoyo104hanbun</small></td><td>確認できるまで、収益化なしでお願いします</td></tr>
+  </table></div>
+  <p class="note">「曲名」のところには、遊んだ曲の名前を入れてください(例: <code>音楽:ナツメダ ユキ「飛行白書」(歌:音街ウナ)</code>)。オリジナル曲をゲーム実況以外(動画の BGM・自分の作品・アレンジなど)に使うときは、<a href="music-guidelines.html">オリジナル曲の使用ガイドライン</a>を見てください。</p>
 
   <h2>クレジット・概要欄</h2>
   <p>ゲームそのもののクレジットは<strong>なくても大丈夫</strong>です。書いてもらえると、見た人が遊びに来られるのでうれしいです。ほかの作者さんの曲を遊んだときは、上の表のクレジットを書いてください。</p>
@@ -162,7 +183,7 @@ https://music-lidar.com/
     <h2>Streaming &amp; Video Guidelines (English)</h2>
     <div class="box">
       <p class="big">You are free to stream, record and upload MUSIC LiDAR — no need to ask.</p>
-      <p>Individuals and companies, on any platform. <strong>Monetization is OK</strong> for the original songs (almost all songs). Sixteen songs are by other artists and follow their own rules (see below).</p>
+      <p>Individuals and companies, on any platform. <strong>Monetization is OK</strong> for the original songs (almost all songs). 38 songs are by other artists and follow their own rules (<a href="#songs-en">see below</a>).</p>
     </div>
     <h3>You can</h3>
     <ul class="ok">
@@ -181,41 +202,41 @@ https://music-lidar.com/
       <li>Distribute modified or copied versions of the game as if they were the real one</li>
       <li>Harass other players or break platform rules or the law</li>
     </ul>
-    <h3>Songs by other artists (16 songs)</h3>
-    <p>Songs that show an artist credit on the song select screen are by other artists. To use the original songs outside game play (BGM, your own works, remixes), see the <a href="music-guidelines.html">original music guidelines</a>. <strong>In monetized streams or videos, please do not play INMU KING, SUMMER TRIANGLE, Mizu no Tsuioku, GHOST, GHOST (2020 Halloween+++++++++ VIP), Crying Red, Kurashi Oyogu, Hikou Hakusho or Bokutachi no Tabi to Epilogue.</strong> The other seven are fine to monetize with a credit. In non-monetized content, all sixteen are fine with a credit.</p>
-    <div class="table-wrap"><table>
-      <tr><th>Song</th><th>Artist</th><th>Non-monetized</th><th>Monetized</th></tr>
-      <tr><td>Shining Star (シャイニングスター)</td><td><a href="https://maou.audio/" rel="noopener">Maou Damashii</a></td><td>OK (credit required)</td><td>OK (credit required; follow their terms)</td></tr>
-      <tr><td>INMU KING (incl. the video)</td><td>YAJU-MC (<a href="https://commons.nicovideo.jp/works/nc499430" rel="noopener">Niconi Commons nc499430</a>)</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>SUMMER TRIANGLE</td><td>Sharou (<a href="https://opentracks.com/" rel="noopener">OpenTracks</a>)</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Hydrangea</td><td>Subete Chocho no Sei desu (全て蝶々の所為です。), <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></td><td>OK (credit required)</td><td>OK (credit required)</td></tr>
-      <tr><td>Ao (蒼)</td><td>Subete Chocho no Sei desu (全て蝶々の所為です。), <a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></td><td>OK (credit required)</td><td>OK (credit required)</td></tr>
-      <tr><td>Mizu no Tsuioku (水の追憶)</td><td>ああああ</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Bokutachi no Tabi to Epilogue (僕たちの旅とエピローグ。)</td><td>ああああ</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>GHOST / GHOST (2020 Halloween+++++++++ VIP)</td><td>Camellia (かめりあ)</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Crying Red</td><td><a href="https://youtu.be/PWKgh4ZqHTg" rel="noopener">御箸ねくらぁ。</a></td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>blue rain / blue fire / myslee / no hand / anti natalism / special life / hand / last narration / curtain call</td><td>御箸ねくらぁ。</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Kurashi Oyogu (暮らし泳ぐ)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Hikou Hakusho (飛行白書)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Jikan Ryokou (時間旅行)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Hibi no Eiga (日々の映画)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Ugokidasu Tanin (動きだす他人)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Shirube Meita (標めいた、)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Utsusemi (うつせみ)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Kaminari to Shinkirou (雷と蜃気楼)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>Snow Skyline (スノウスカイライン)</td><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a>, vocal: Otomachi Una</td><td>OK (credit required)</td><td>No</td></tr>
-      <tr><td>A new world with form</td><td>Patençial</td><td>OK (credit required)</td><td>OK (credit required; the artist permits monetized gameplay streams/videos)</td></tr>
-      <tr><td>Crown Of The Spire</td><td>Patençial</td><td>OK (credit required)</td><td>OK (credit required; the artist permits monetized gameplay streams/videos)</td></tr>
-      <tr><td>Sanctilia</td><td><a href="https://peritune.com/blog/2026/11/15/sanctilia/" rel="noopener">PeriTune</a></td><td>OK (credit optional)</td><td>OK (allowed by the PeriTune terms; if YouTube auto-detection files a claim, dispute it as a PeriTune track)</td></tr>
-      <tr><td>Shiu (しう)</td><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td>OK (credit required)</td><td>OK (credit required; the artist permits monetized gameplay streams/videos)</td></tr>
-      <tr><td>White Happy (ホワイトハッピー)</td><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td>OK (credit required)</td><td>OK (credit required; the artist permits monetized gameplay streams/videos)</td></tr>
-      <tr><td>Nyan (ニャン)</td><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td>OK (credit required)</td><td>OK (credit required; the artist permits monetized gameplay streams/videos)</td></tr>
-      <tr><td>Super Rifle☆ (スーパーライフル☆)<br>そういう時に悪いインプットアウトプットしないで!!<br>じめときしふぇねちるあみん</td><td><a href="https://www.youtube.com/@Centipede630" rel="noopener">Centipede630 Kosai</a></td><td>OK (credit required)</td><td>× (no monetization, as requested by the artist)</td></tr>
-      <tr><td>夏休み。それはとても憂鬱なこと</td><td><a href="https://www.youtube.com/@Zentoyo104hanbun" rel="noopener">前頭葉まだ半分</a></td><td>Being confirmed with the artist</td><td>× (please do not monetize until confirmed)</td></tr>
+    <h3 id="songs-en">Songs by other artists (38 songs)</h3>
+    <p>Songs that show an artist credit on the song select screen are by other artists, used with permission or under a license. Everything else is an original song. <strong>Each artist has their own rules.</strong></p>
+    <div class="box sum">
+      <ul class="ok">
+        <li><strong>Non-monetized</strong> streams and videos: almost every song is fine with a credit (only “夏休み。それはとても憂鬱なこと” is still being confirmed)</li>
+        <li><strong>Monetized</strong> streams and videos: <strong>only the 9 songs</strong> under “Monetization OK” below. Please don’t play the others</li>
+      </ul>
+    </div>
+    <h4 class="tier ok-tier">Monetization OK (5 artists, 9 songs)</h4>
+    <div class="table-wrap"><table class="credits">
+      <tr><th>Artist</th><th>Songs</th><th>Credit</th><th>Notes</th></tr>
+      <tr><td><a href="https://maou.audio/" rel="noopener">Maou Damashii</a></td><td><span class="sg">Shining Star (シャイニングスター)</span></td><td><code>Music: Maou Damashii</code></td><td>Follow Maou Damashii’s terms</td></tr>
+      <tr><td>Subete Chocho no Sei desu (全て蝶々の所為です。)</td><td><span class="sg">Hydrangea</span><span class="sg">Ao (蒼)</span></td><td><code>Music: Subete Chocho no Sei desu "title" (CC BY 4.0)</code></td><td><a href="https://creativecommons.org/licenses/by/4.0/" rel="noopener">CC BY 4.0</a></td></tr>
+      <tr><td>Patençial</td><td><span class="sg">A new world with form</span><span class="sg">Crown Of The Spire</span></td><td><code>Music: Patençial Official "title"</code></td><td>The artist permits monetized gameplay streams and videos</td></tr>
+      <tr><td><a href="https://www.youtube.com/@MARETUch" rel="noopener">MARETU</a></td><td><span class="sg">Shiu (しう)</span><span class="sg">White Happy (ホワイトハッピー)</span><span class="sg">Nyan (ニャン)</span></td><td><code>Music: MARETU</code><br><small>Link: https://www.youtube.com/@MARETUch</small></td><td>The artist permits monetized gameplay streams and videos</td></tr>
+      <tr><td><a href="https://peritune.com/blog/2026/11/15/sanctilia/" rel="noopener">PeriTune</a></td><td><span class="sg">Sanctilia</span></td><td><code>Music: PeriTune "Sanctilia"</code><br><small>Credit optional (but appreciated)</small></td><td>Allowed by the PeriTune terms. If YouTube auto-detection files a claim, dispute it as a PeriTune track</td></tr>
     </table></div>
-    <p>Credit: <code>Music: Patençial Official "A new world with form"</code> / <code>Music: Patençial Official "Crown Of The Spire"</code> / <code>Music: PeriTune "Sanctilia"</code></p>
-    <p>Credit for songs by Centipede630 Kosai: <code>Music: Centipede630 Kosai "song title"</code> (link: <a href="https://www.youtube.com/@Centipede630" rel="noopener">https://www.youtube.com/@Centipede630</a>)</p>
-    <p>Credit for Shiu / White Happy / Nyan: <code>Music: MARETU</code> (link: <a href="https://www.youtube.com/@MARETUch" rel="noopener">https://www.youtube.com/@MARETUch</a>)</p>
+    <h4 class="tier ng-tier">No monetization (7 artists, 28 songs)</h4>
+    <p>Fine in non-monetized streams and videos with a credit.</p>
+    <div class="table-wrap"><table class="credits">
+      <tr><th>Artist</th><th>Songs</th><th>Credit</th><th>Notes</th></tr>
+      <tr><td><a href="https://piapro.jp/YukiNatsumeda" rel="noopener">Yuki Natsumeda (ナツメダ ユキ)</a><br><small>vocal: Otomachi Una</small></td><td><span class="sg">Kurashi Oyogu (暮らし泳ぐ)</span><span class="sg">Hikou Hakusho (飛行白書)</span><span class="sg">Jikan Ryokou (時間旅行)</span><span class="sg">Hibi no Eiga (日々の映画)</span><span class="sg">Ugokidasu Tanin (動きだす他人)</span><span class="sg">Shirube Meita (標めいた、)</span><span class="sg">Utsusemi (うつせみ)</span><span class="sg">Kaminari to Shinkirou (雷と蜃気楼)</span><span class="sg">Snow Skyline (スノウスカイライン)</span></td><td><code>Music: Yuki Natsumeda "title" (vocal: Otomachi Una)</code></td><td>Approved for use in games only</td></tr>
+      <tr><td>御箸ねくらぁ。</td><td><span class="sg">Crying Red</span><span class="sg">blue rain</span><span class="sg">blue fire</span><span class="sg">myslee</span><span class="sg">no hand</span><span class="sg">anti natalism</span><span class="sg">special life</span><span class="sg">hand</span><span class="sg">last narration</span><span class="sg">curtain call</span></td><td><code>Music: 御箸ねくらぁ。 "title"</code></td><td>Used in the game with permission (<a href="https://youtu.be/PWKgh4ZqHTg" rel="noopener">Crying Red</a>)</td></tr>
+      <tr><td><a href="https://www.youtube.com/@Centipede630" rel="noopener">Centipede630 Kosai</a></td><td><span class="sg">Super Rifle☆ (スーパーライフル☆)</span><span class="sg">そういう時に悪いインプットアウトプットしないで!!</span><span class="sg">じめときしふぇねちるあみん</span></td><td><code>Music: Centipede630 Kosai "title"</code><br><small>Link: https://www.youtube.com/@Centipede630</small></td><td>No monetization, as requested by the artist</td></tr>
+      <tr><td>Camellia (かめりあ)</td><td><span class="sg">GHOST</span><span class="sg">GHOST (2020 Halloween+++++++++ VIP)</span></td><td><code>Music: Camellia "title"</code></td><td>Used in the game with permission</td></tr>
+      <tr><td>ああああ</td><td><span class="sg">Mizu no Tsuioku (水の追憶)</span><span class="sg">Bokutachi no Tabi to Epilogue (僕たちの旅とエピローグ。)</span></td><td><code>Music: ああああ "title"</code></td><td>Monetization needs the artist’s approval</td></tr>
+      <tr><td>YAJU-MC</td><td><span class="sg">INMU KING</span><br><small>incl. the video</small></td><td><code>Music: YAJU-MC "INMU KING" Niconi Commons nc499430</code></td><td>On Niconico, register <a href="https://commons.nicovideo.jp/works/nc499430" rel="noopener">nc499430</a> as the parent work</td></tr>
+      <tr><td>Sharou</td><td><span class="sg">SUMMER TRIANGLE</span></td><td><code>Music: Sharou "SUMMER TRIANGLE" (OpenTracks)</code></td><td>From <a href="https://opentracks.com/" rel="noopener">OpenTracks</a></td></tr>
+    </table></div>
+    <h4 class="tier wait-tier">Being confirmed with the artist (1 song)</h4>
+    <div class="table-wrap"><table class="credits">
+      <tr><th>Artist</th><th>Songs</th><th>Credit</th><th>Notes</th></tr>
+      <tr><td><a href="https://www.youtube.com/@Zentoyo104hanbun" rel="noopener">前頭葉まだ半分</a></td><td><span class="sg">夏休み。それはとても憂鬱なこと</span></td><td><code>Music: 前頭葉まだ半分 "夏休み。それはとても憂鬱なこと"</code></td><td>Please don’t monetize until confirmed</td></tr>
+    </table></div>
+    <p class="note">Replace "title" with the song you played. To use the original songs outside game play (BGM, your own works, remixes), see the <a href="music-guidelines.html">original music guidelines</a>.</p>
     <h3>Credits</h3>
     <p>A credit for the game itself is <strong>not required</strong>, but appreciated:</p>
 <pre>🎮 MUSIC LiDAR (free browser rhythm game)

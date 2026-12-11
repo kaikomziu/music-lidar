@@ -1399,18 +1399,21 @@ function showVideo(v) {
 let lastReplay = null;
 // rp.record: 'v' | 'h' なら、流しながら動画に録る(動画で保存)。動画にはふつうのプレイと同じ表示(難易度・レベル)を出す
 function playReplay(entry, d, rp, back) {
+  // リザルトから流したときは、終わったら元のプレイに戻す(戻さないと RETRY で録画がまた始まり、選曲へで「書き出しをやめました」になる)
+  const prev = playing;
+  const toResult = () => { if (back === 'result' && lastResult) { playing = prev; show('result'); return true; } return false; };
   const custom = {
     kind: 'replay', label: rp.record ? `${d.toUpperCase()} Lv${entry.levels[d]}` : `REPLAY ・ ${rp.name}`, title: entry.title, level: entry.levels[d], notes: entry.charts[d], scroll: entry.scroll,
     replay: rp.inputs, opts: rp.opts, record: rp.record || null, fast: rp.fast || null,
     onExit: async (r) => {
       if (rp.record) {
         const v = await stopRecording(); // 途中でやめたときは quitGame が先に止めているので null
-        if (back === 'result' && lastResult) show('result'); else { show('select'); renderList(); selectSong(sel, true); }
+        if (!toResult()) { show('select'); renderList(); selectSong(sel, true); }
         if (v && r) showVideo(v); else toast('動画の書き出しをやめました');
         return;
       }
       if (r) toast(`${rp.name} のプレイ: ${fmtScore(r.score)}(${r.rank})`, 3000);
-      if (back === 'result' && lastResult) { show('result'); return; }
+      if (toResult()) return;
       show('select'); renderList(); selectSong(sel, true);
     },
   };
